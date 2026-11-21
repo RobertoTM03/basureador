@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -392,8 +393,13 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
         }
         "reveal" => {
             let p = s(&a, "path");
+            if !Path::new(&p).exists() {
+                return Err("El elemento ya no existe.".into());
+            }
+            // `raw_arg`: Explorer no entiende el entrecomillado que `arg` aplica al argumento entero
+            // (`"/select,C: b"`) y abría "Documentos" sin seleccionar nada.
             std::process::Command::new("explorer")
-                .arg(format!("/select,{}", p.replace('/', "\\")))
+                .raw_arg(format!("/select,\"{}\"", p.replace('/', "\\")))
                 .spawn()
                 .map_err(|e| e.to_string())?;
             Ok(json!({}))

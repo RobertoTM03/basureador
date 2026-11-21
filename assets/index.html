@@ -625,7 +625,7 @@ function renderInfo(e) {
   const idx = viewList().findIndex(x => x.path === e.path) + 1;
   $('#info').innerHTML = `<b title="${esc(e.path)}">${esc(e.name)}</b><span>${e.is_dir ? e.count + ' elementos' : fmtSize(e.size)}</span>
     <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
-  $('#rev').onclick = () => api('reveal', { path: e.path });
+  $('#rev').onclick = revealCur;
   $('#bYes').disabled = e.is_dir && e.count === 0;
 }
 
