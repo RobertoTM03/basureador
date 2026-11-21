@@ -147,6 +147,19 @@ fn kind_of(path: &Path, is_dir: bool) -> &'static str {
     FORMATS.iter().find(|(_, exts)| exts.contains(&ext.as_str())).map(|(k, _)| *k).unwrap_or("other")
 }
 
+/// Archivos que Windows crea solos en las carpetas: no cuentan como contenido ni se listan.
+fn is_system_noise(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n == "desktop.ini" || n == "thumbs.db"
+}
+
+/// Elementos que contiene una carpeta, sin contar el ruido del sistema.
+fn count_entries(dir: &Path) -> usize {
+    fs::read_dir(dir)
+        .map(|r| r.flatten().filter(|e| !is_system_noise(&e.file_name().to_string_lossy())).count())
+        .unwrap_or(0)
+}
+
 fn same_path(a: &str, b: &str) -> bool {
     let n = |s: &str| s.replace('/', "\\").trim_end_matches('\\').to_lowercase();
     n(a) == n(b)
@@ -293,8 +306,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                     continue;
                 }
                 let name = e.file_name().to_string_lossy().to_string();
-                let lower = name.to_lowercase();
-                if lower == "desktop.ini" || lower == "thumbs.db" {
+                if is_system_noise(&name) {
                     continue;
                 }
                 let md = match fs::metadata(&p).or_else(|_| fs::symlink_metadata(&p)) {
@@ -302,7 +314,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                     Err(_) => continue,
                 };
                 let is_dir = md.is_dir();
-                let count = if is_dir { fs::read_dir(&p).map(|r| r.count()).unwrap_or(0) } else { 0 };
+                let count = if is_dir { count_entries(&p) } else { 0 };
                 let modified = md
                     .modified()
                     .ok()
