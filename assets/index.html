@@ -155,6 +155,10 @@ input[type=checkbox]{accent-color:var(--accent2);width:15px;height:15px;margin:0
 #fx.yes{background:rgba(42,150,80,.24)} #fx.yes .disc{background:#2a9650}
 #fx.skip{background:rgba(214,138,22,.22)} #fx.skip .disc{background:#d68a16}
 #fx.run{animation:fxFade .55s ease-out} #fx.run .disc{animation:fxPop .55s ease-out}
+#busy{position:absolute;inset:0;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(30,30,30,.72);color:var(--dim);z-index:6}
+#busy.on{display:flex}
+#busy .spin{width:44px;height:44px;border-radius:50%;border:4px solid #4a4a4a;border-top-color:#3794ff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fxFade{0%{opacity:0}15%{opacity:1}60%{opacity:1}100%{opacity:0}}
 @keyframes fxPop{0%{transform:scale(.6)}25%{transform:scale(1.05)}100%{transform:scale(1)}}
 /* Divisores redimensionables */
@@ -269,7 +273,7 @@ body.dragY,body.dragY *{cursor:row-resize!important}
   </div>
 
   <div id="stage">
-    <div id="vw"><div id="view"></div><div id="fx"></div></div>
+    <div id="vw"><div id="view"></div><div id="fx"></div><div id="busy"><div class="spin"></div><span id="busyMsg"></span></div></div>
   </div>
 
   <div id="bottom">
@@ -404,6 +408,11 @@ function flash(kind) {
 // el navegador reinicia la animación y se vería de nuevo el último feedback.
 function clearFx() { const f = $('#fx'); f.className = ''; f.innerHTML = ''; }
 $('#fx').addEventListener('animationend', e => { if (e.target === e.currentTarget) clearFx(); });
+
+// Indicador de carga: solo aparece si la acción tarda (así las rápidas no parpadean).
+let busyT;
+function showBusy(msg) { clearTimeout(busyT); busyT = setTimeout(() => { $('#busyMsg').textContent = msg; $('#busy').classList.add('on'); }, 250); }
+function hideBusy() { clearTimeout(busyT); $('#busy').classList.remove('on'); }
 
 /* ───── Atajos ───── */
 // [id, etiqueta, atajos por defecto]
@@ -703,6 +712,7 @@ async function decide(action) {
   if (action === 'discard' && e.is_dir && e.count > 0 && !confirm(`«${e.name}» contiene ${e.count} elementos. ¿Descartar la carpeta completa?`)) return;
   state.busy = true; state.gen++;
   releasePreview(); await sleep(120); // soltar el archivo antes de moverlo
+  showBusy(action === 'discard' && !cfg.trash ? 'Enviando a la papelera...' : 'Moviendo...');
   try {
     const r = await api('decide', { path: e.path, action });
     flash(action === 'keep' ? 'yes' : 'no');
@@ -711,12 +721,13 @@ async function decide(action) {
     state.cur = nxt;
     toast(r.msg);
   } catch (err) { toast(err.message, true); }
-  state.busy = false; render();
+  hideBusy(); state.busy = false; render();
 }
 
 async function undo() {
   if (state.busy) return;
-  state.gen++;
+  state.busy = true; state.gen++;
+  showBusy('Deshaciendo...');
   try {
     const r = await api('undo');
     const dir = r.path.replace(/[\\/][^\\/]+$/, '');
@@ -724,6 +735,7 @@ async function undo() {
     releasePreview();
     if (dir.toLowerCase().startsWith(state.root.toLowerCase())) await loadDir(dir, r.path);
   } catch (err) { toast(err.message, true); }
+  hideBusy(); state.busy = false;
 }
 
 /* ───── Cambios hechos fuera de la app ─────
