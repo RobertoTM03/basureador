@@ -713,15 +713,18 @@ async function decide(action) {
   state.busy = true; state.gen++;
   releasePreview(); await sleep(120); // soltar el archivo antes de moverlo
   showBusy(action === 'discard' && !cfg.trash ? 'Enviando a la papelera...' : 'Moviendo...');
+  let ok = false;
   try {
     const r = await api('decide', { path: e.path, action });
-    flash(action === 'keep' ? 'yes' : 'no');
+    quiet();
     const nxt = nextPath(e.path);
     if (r.removed) state.entries = state.entries.filter(x => x.path !== e.path); else e.kept = true;
     state.cur = nxt;
     toast(r.msg);
+    ok = true;
   } catch (err) { toast(err.message, true); }
   hideBusy(); state.busy = false; render();
+  if (ok) flash(action === 'keep' ? 'yes' : 'no'); // tras dibujar, en el mismo fotograma
 }
 
 async function undo() {
@@ -731,6 +734,7 @@ async function undo() {
   try {
     const r = await api('undo');
     const dir = r.path.replace(/[\\/][^\\/]+$/, '');
+    quiet();
     toast(r.msg);
     releasePreview();
     if (dir.toLowerCase().startsWith(state.root.toLowerCase())) await loadDir(dir, r.path);
@@ -744,6 +748,10 @@ async function undo() {
    La lista nueva se compara con la que se está mostrando: sin diferencias no pasa nada, y la previsualización
    solo se rehace si el elemento actual desapareció o cambió. */
 let watching = false, pollT = null, syncT = null, syncing = false;
+// Tras una acción de la propia app, el vigilante avisa de lo que la app acaba de hacer. La lista se
+// sincroniza igual, pero sin el aviso «Lista actualizada», que parecería un segundo borrado.
+let quietUntil = 0;
+const quiet = () => { quietUntil = Date.now() + 2000; };
 
 function armPoll() {
   clearInterval(pollT);
@@ -816,6 +824,7 @@ function applyListing(next) {
     renderList(false); renderStats();
     const e = curEntry(); if (e) renderInfo(e);
   }
+  if (Date.now() < quietUntil) return;
   const parts = [];
   if (removed.length) parts.push(`${removed.length} eliminado${removed.length > 1 ? 's' : ''}`);
   if (added.length) parts.push(`${added.length} nuevo${added.length > 1 ? 's' : ''}`);
