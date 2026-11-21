@@ -1,0 +1,17 @@
+{
+  "name": "v3d",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --format=iife --target=chrome110 --legal-comments=none --outfile=../../assets/viewer3d.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": true
+}
