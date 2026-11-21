@@ -416,6 +416,23 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?;
             Ok(json!({}))
         }
+        // Portapapeles: archivo o carpeta (CF_HDROP, se pega en el Explorador y en otras apps) y texto.
+        "copy_file" => {
+            let p = s(&a, "path").replace('/', "\\");
+            if !Path::new(&p).exists() {
+                return Err("El elemento ya no existe.".into());
+            }
+            let _clip = clipboard_win::Clipboard::new_attempts(10)
+                .map_err(|e| format!("No se pudo abrir el portapapeles: {e}"))?;
+            clipboard_win::raw::set_file_list_with(&[p.as_str()], clipboard_win::options::DoClear)
+                .map_err(|e| format!("No se pudo copiar al portapapeles: {e}"))?;
+            Ok(json!({}))
+        }
+        "copy_text" => {
+            clipboard_win::set_clipboard_string(&s(&a, "text"))
+                .map_err(|e| format!("No se pudo copiar al portapapeles: {e}"))?;
+            Ok(json!({}))
+        }
         "read_text" => {
             let mut f = fs::File::open(s(&a, "path")).map_err(|e| e.to_string())?;
             let mut buf = vec![0u8; 256 * 1024];

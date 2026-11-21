@@ -422,7 +422,8 @@ const ACTION_DEFS = [
   ['Navegación', [['prev', 'Elemento anterior', ['ArrowUp']], ['next', 'Elemento siguiente', ['ArrowDown']],
     ['enter', 'Abrir la carpeta seleccionada', ['e', 'Shift+Enter']], ['up', 'Volver a la carpeta superior', ['Backspace', 'Alt+ArrowUp']]]],
   ['Archivo', [['open', 'Abrir con el programa predeterminado', ['o']], ['reveal', 'Mostrar en el Explorador', ['r']],
-    ['play', 'Pausa / reproducir', [' ']]]],
+    ['copy', 'Copiar (las imágenes como imagen, el resto como archivo)', ['Ctrl+c']], ['copyFile', 'Copiar el archivo', ['Ctrl+Alt+c']],
+    ['copyPath', 'Copiar la ruta', ['Ctrl+Alt+p']], ['play', 'Pausa / reproducir', [' ']]]],
   ['Vista', [['toggleSide', 'Mostrar/ocultar la lista lateral', ['Ctrl+b']], ['toggleFoot', 'Mostrar/ocultar el panel inferior', ['Ctrl+j']],
     ['toggleHide', 'Ocultar/mostrar ya procesados', ['h']], ['sort', 'Cambiar el orden', ['s']], ['filter', 'Cambiar el filtro', ['f']],
     ['settings', 'Volver a la configuración', ['Ctrl+,']], ['about', 'Información', ['F1']]]],
@@ -453,7 +454,7 @@ function updateHints() {
   $('#bYes small').textContent = kt('keep');
   const tip = (sel, text, a) => { const el = $(sel); if (el) el.title = kt(a) ? `${text} (${kt(a)})` : text; };
   tip('#bSkip', 'Saltar', 'skip'); tip('#bOpen', 'Abrir con el programa predeterminado', 'open');
-  tip('#upBtn', 'Carpeta superior', 'up'); tip('#undoBtn', 'Deshacer la última acción', 'undo');
+  tip('#upBtn', 'Carpeta superior', 'up'); tip('#cp', 'Copiar', 'copy'); tip('#cpf', 'Copiar el archivo', 'copyFile'); tip('#undoBtn', 'Deshacer la última acción', 'undo');
   tip('#cfgBtn', 'Configuración', 'settings'); tip('#sort', 'Orden', 'sort'); tip('#filter', 'Filtro', 'filter');
   document.querySelectorAll('[data-about]').forEach(el => el.title = kt('about') ? `Información (${kt('about')})` : 'Información');
 }
@@ -633,8 +634,10 @@ const loadDocView = () => docP ||= new Promise((ok, no) => { const sc = document
 function renderInfo(e) {
   const idx = viewList().findIndex(x => x.path === e.path) + 1;
   $('#info').innerHTML = `<b title="${esc(e.path)}">${esc(e.name)}</b><span>${e.is_dir ? e.count + ' elementos' : fmtSize(e.size)}</span>
-    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
+    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="cp">Copiar</button>${e.kind === 'image' ? '<button class="link" id="cpf">Copiar archivo</button>' : ''}<button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
   $('#rev').onclick = revealCur;
+  $('#cp').onclick = () => copyCur('auto');
+  const cf = $('#cpf'); if (cf) cf.onclick = () => copyCur('file');
   $('#bYes').disabled = e.is_dir && e.count === 0;
 }
 
@@ -844,6 +847,29 @@ function refilter() { const v = viewList(); if (!v.some(x => x.path === state.cu
 function movePos(d) { const a = viewList(), i = a.findIndex(x => x.path === state.cur), n = a[i + d]; if (n) select(n.path); }
 function enterCur() { const e = curEntry(); if (e && e.is_dir) { if (e.count > 0) go(e.path); else toast('La carpeta está vacía', true); } }
 function revealCur() { const e = curEntry(); if (e) api('reveal', { path: e.path }).catch(x => toast(x.message, true)); }
+// Copiar al portapapeles. 'auto': el texto seleccionado si lo hay; una imagen como imagen (PNG, para pegarla
+// en Paint, Word, chats...); el resto como archivo. 'file': siempre el archivo. 'path': la ruta como texto.
+async function copyImage() {
+  const im = $('#view img');
+  if (!im || !im.complete || !im.naturalWidth) throw new Error('imagen no cargada');
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  c.getContext('2d').drawImage(im, 0, 0);
+  const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('sin datos')), 'image/png'));
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+}
+async function copyCur(mode) {
+  try {
+    const sel = mode === 'auto' ? String(getSelection()) : '';
+    if (sel) { await api('copy_text', { text: sel }); toast('Texto copiado'); return; }
+    const e = curEntry(); if (!e) return;
+    if (mode === 'path') { await api('copy_text', { text: e.path }); toast('Ruta copiada'); return; }
+    if (mode === 'auto' && e.kind === 'image') {
+      try { await copyImage(); toast('Imagen copiada'); return; } catch {}
+    }
+    await api('copy_file', { path: e.path });
+    toast(e.is_dir ? 'Carpeta copiada: pégala en el Explorador' : 'Archivo copiado: pégalo en el Explorador o en otra aplicación');
+  } catch (err) { toast(err.message, true); }
+}
 function togglePlay() { const m = $('#view video,#view audio'); if (m) m.paused ? m.play() : m.pause(); }
 function cycle(sel) { const el = $(sel); el.selectedIndex = (el.selectedIndex + 1) % el.options.length; refilter(); toast(el.options[el.selectedIndex].text); }
 function toggleHide() { const c = $('#hideDone'); c.checked = !c.checked; refilter(); toast(c.checked ? 'Ocultando procesados' : 'Mostrando procesados'); }
@@ -851,6 +877,7 @@ const RUN = {
   discard: () => decide('discard'), keep: () => decide('keep'), skip: skipNext, undo,
   prev: () => movePos(-1), next: () => movePos(1), enter: enterCur, up: goUp,
   open: openCur, reveal: revealCur, play: togglePlay,
+  copy: () => copyCur('auto'), copyFile: () => copyCur('file'), copyPath: () => copyCur('path'),
   toggleSide: () => { layout.sideOff = !layout.sideOff; applyLayout(); saveLayout(); },
   toggleFoot: () => { layout.footOff = !layout.footOff; applyLayout(); saveLayout(); },
   toggleHide, sort: () => cycle('#sort'), filter: () => cycle('#filter'), settings: showSetup, about: showAbout,

@@ -20,7 +20,7 @@ Las carpetas se pueden abrir; una carpeta vacía solo se puede descartar.
 
 Si cambias algo desde fuera mientras revisas (borrar, mover o copiar archivos en el Explorador, una descarga que termina...), la lista se actualiza sola y aparece un aviso con lo que ha cambiado. La previsualización solo se rehace si el elemento que estás viendo desaparece o cambia.
 
-Atajos por defecto (se pueden cambiar en la pantalla de configuración): `←`/`Supr` descartar · `→`/`Intro` conservar · `Tab` saltar · `Ctrl+Z` deshacer · `↑`/`↓` moverse · `E` entrar en la carpeta · `Retroceso` carpeta superior · `O` abrir con el programa predeterminado · `Espacio` pausa/play · `F1` información.
+Atajos por defecto (se pueden cambiar en la pantalla de configuración): `←`/`Supr` descartar · `→`/`Intro` conservar · `Tab` saltar · `Ctrl+Z` deshacer · `↑`/`↓` moverse · `E` entrar en la carpeta · `Retroceso` carpeta superior · `O` abrir con el programa predeterminado · `R` mostrar en el Explorador · `Ctrl+C` copiar (una imagen se copia como imagen; el resto, como archivo; si hay texto seleccionado, ese texto) · `Ctrl+Alt+C` copiar el archivo · `Ctrl+Alt+P` copiar la ruta · `Espacio` pausa/play · `F1` información.
 
 Notas:
 - Los vídeos con códecs que Windows no reproduce (p. ej. HEVC sin extensión, AVI) muestran el botón para abrirlos con tu reproductor.
