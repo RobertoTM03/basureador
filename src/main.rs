@@ -5,6 +5,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::Hasher;
 use std::io::{Read, Seek, SeekFrom};
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -163,6 +164,22 @@ fn count_entries(dir: &Path) -> usize {
     fs::read_dir(dir)
         .map(|r| r.flatten().filter(|e| !is_system_noise(&e.file_name().to_string_lossy())).count())
         .unwrap_or(0)
+}
+
+/// Metadatos de un elemento si se puede listar y tratar; `None` si hay que ocultarlo:
+/// - los enlaces ocultos del sistema (en Documentos, «Mi música», «Mis imágenes» y «Mis vídeos»,
+///   que Explorer no enseña), y
+/// - los enlaces cuyo destino no existe o no es accesible. Antes salían como archivos de 0 bytes
+///   y al descartarlos decían «ya no existe», porque no hay nada que abrir ni mover.
+fn listable_metadata(p: &Path) -> Option<fs::Metadata> {
+    const HIDDEN: u32 = 0x2;
+    const SYSTEM: u32 = 0x4;
+    const REPARSE_POINT: u32 = 0x400;
+    let attrs = fs::symlink_metadata(p).ok()?.file_attributes();
+    if attrs & REPARSE_POINT != 0 && attrs & (HIDDEN | SYSTEM) == (HIDDEN | SYSTEM) {
+        return None;
+    }
+    fs::metadata(p).ok()
 }
 
 fn same_path(a: &str, b: &str) -> bool {
@@ -503,10 +520,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 if is_system_noise(&name) {
                     continue;
                 }
-                let md = match fs::metadata(&p).or_else(|_| fs::symlink_metadata(&p)) {
-                    Ok(m) => m,
-                    Err(_) => continue,
-                };
+                let Some(md) = listable_metadata(&p) else { continue };
                 let is_dir = md.is_dir();
                 let count = if is_dir { count_entries(&p) } else { 0 };
                 let modified = md
@@ -951,6 +965,38 @@ mod tests {
         assert_eq!(names[0], ["foto.bin", "foto (1).bin"]); // el original sugerido no es la copia numerada
         assert_eq!(names[1].len(), 2);
         assert!(!names.iter().flatten().any(|n| n == "casi.bin"));
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    fn junction(link: &Path, target: &Path) {
+        let st = std::process::Command::new("cmd").arg("/c").arg("mklink").arg("/J").arg(link).arg(target).output().unwrap();
+        assert!(st.status.success(), "mklink: {}", String::from_utf8_lossy(&st.stdout));
+    }
+
+    #[test]
+    fn enlaces_rotos_y_ocultos_no_se_listan() {
+        let r = tmp("enlaces");
+        let destino = r.join("destino");
+        fs::create_dir_all(&destino).unwrap();
+        let sano = r.join("sano");
+        let roto = r.join("roto");
+        let oculto = r.join("Mi música");
+        junction(&sano, &destino);
+        junction(&oculto, &destino);
+        let tmp_destino = r.join("temporal");
+        fs::create_dir_all(&tmp_destino).unwrap();
+        junction(&roto, &tmp_destino);
+        fs::remove_dir(&tmp_destino).unwrap(); // ahora «roto» apunta a algo que no existe
+        // «Mi música» como la crea Windows: oculta y de sistema
+        assert!(std::process::Command::new("attrib").args(["+h", "+s", "/l"]).arg(&oculto).status().unwrap().success());
+
+        assert!(listable_metadata(&r.join("destino")).is_some());
+        assert!(listable_metadata(&sano).is_some_and(|m| m.is_dir()), "un enlace sano se sigue listando");
+        assert!(listable_metadata(&roto).is_none(), "un enlace roto no se lista");
+        assert!(listable_metadata(&oculto).is_none(), "un enlace oculto del sistema no se lista");
+        let _ = fs::remove_dir(&sano);
+        let _ = fs::remove_dir(&roto);
+        let _ = fs::remove_dir(&oculto);
         let _ = fs::remove_dir_all(&r);
     }
 
