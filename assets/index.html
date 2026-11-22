@@ -691,7 +691,7 @@ function renderStage() {
   if (e.is_dir) {
     const empty = e.count === 0;
     v.innerHTML = `<div class="big"><div class="em">DIR</div><h2>${esc(e.name)}</h2>
-      <p>${empty ? 'Carpeta vacía. Puedes eliminarla.' : e.count + ' elementos dentro. Conservar/Descartar afecta a la carpeta completa.'}</p>
+      <p>${empty ? 'Carpeta vacía. Puedes descartarla.' : e.count + ' elementos dentro. Conservar/Descartar afecta a la carpeta completa.'}</p>
       ${empty ? '' : '<button class="enterbtn" id="enter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z"/></svg>Abrir carpeta</button>'}</div>`;
     const en = $('#enter'); if (en) en.onclick = () => go(e.path);
     return;
@@ -919,8 +919,8 @@ function previewItems(e) {
   ].filter(i => i !== false);
 }
 const sideItems = () => [
-  ['Eliminar carpetas vacías...', 'emptyDirs', () => toolEmptyDirs(state.dir)],
-  ['Buscar y eliminar duplicados...', 'dupes', () => toolDuplicates(state.dir)],
+  ['Descartar carpetas vacías...', 'emptyDirs', () => toolEmptyDirs(state.dir)],
+  ['Buscar y descartar duplicados...', 'dupes', () => toolDuplicates(state.dir)],
 ];
 function showCtx(x, y, items) {
   ctxEl.innerHTML = '';
@@ -967,11 +967,11 @@ const imgRe = /\.(jpe?g|png|gif|webp|bmp|avif|jfif)$/i;
 async function discardMany(paths, what) {
   closeDlg();
   state.busy = true; state.gen++; releasePreview();
-  showBusy(`Eliminando ${what}...`);
+  showBusy(`Descartando ${what}...`);
   try {
     const r = await api('discard_many', { paths });
     quiet();
-    toast(`${r.done} ${what} ${what === 'carpetas' ? 'eliminadas' : 'eliminados'}${r.failed ? `; ${r.failed} no se pudieron mover` : ''}. Ctrl+Z lo deshace.`, !!r.failed, 5000);
+    toast(`${r.done} ${what} ${what === 'carpetas' ? 'descartadas' : 'descartados'}${r.failed ? `; ${r.failed} no se pudieron mover` : ''}. Ctrl+Z lo deshace.`, !!r.failed, 5000);
   } catch (err) { toast(err.message, true); }
   hideBusy(); state.busy = false;
   try { await loadDir(state.dir, state.cur); } catch { render(); }
@@ -991,13 +991,13 @@ async function toolEmptyDirs(dir) {
   if (!r) return;
   if (!r.dirs.length) { toast(`No hay carpetas vacías dentro de «${folderName()}»`); return; }
   const rows = r.dirs.map((d, i) => `<label class="row"><input type="checkbox" data-i="${i}" checked><span class="nm" title="${esc(d)}">${esc(relPath(d))}</span></label>`).join('');
-  openDlg('Eliminar carpetas vacías', `dentro de «${folderName()}»`,
+  openDlg('Descartar carpetas vacías', `dentro de «${folderName()}»`,
     `<p class="note">Se consideran vacías las carpetas sin archivos (aunque tengan otras carpetas vacías dentro, o solo desktop.ini / thumbs.db). Al confirmar ${whereGo()}.</p>${rows}`,
     `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">Cancelar</button><button class="btn prim" id="dlgOk"></button>`);
   const upd = () => {
     const n = dlg.querySelectorAll('input:checked').length;
     $('#dlgSum').textContent = `${n} de ${r.dirs.length} seleccionadas`;
-    $('#dlgOk').textContent = `Eliminar ${n} carpeta${n === 1 ? '' : 's'}`; $('#dlgOk').disabled = !n;
+    $('#dlgOk').textContent = `Descartar ${n} carpeta${n === 1 ? '' : 's'}`; $('#dlgOk').disabled = !n;
   };
   dlg.querySelectorAll('input').forEach(i => i.onchange = upd); upd();
   $('#dlgNo').onclick = closeDlg;
@@ -1010,7 +1010,7 @@ async function toolDuplicates(dir) {
   if (!r.groups.length) { toast(`No hay duplicados en «${folderName()}» (${r.scanned} archivos revisados)`); return; }
   const keep = r.groups.map(() => 0); // índice del archivo que se conserva en cada grupo
   const draw = () => {
-    $('#dlgBody').innerHTML = `<p class="note">«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se eliminan los demás. Al confirmar ${whereGo()}.</p>` +
+    $('#dlgBody').innerHTML = `<p class="note">«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se descartan los demás. Al confirmar ${whereGo()}.</p>` +
       r.groups.map((g, gi) => `<div class="grp"><div class="gh">${g.files.length} archivos iguales · ${fmtSize(g.size)} cada uno · se liberan ${fmtSize(g.size * (g.files.length - 1))}</div>` +
         g.files.map((f, fi) => {
           const k = keep[gi] === fi;
@@ -1018,13 +1018,13 @@ async function toolDuplicates(dir) {
             ${imgRe.test(f.name) ? `<img loading="lazy" src="${fileUrl(f.path)}" alt="">` : ''}
             <span class="tx"><b title="${esc(f.name)}">${esc(f.name)}</b><small title="${esc(f.path)}">${esc(relPath(f.path))} · ${fmtDate(f.modified)}</small>
             ${k ? '' : `<small>Duplicado de «${esc(g.files[keep[gi]].name)}»${g.files[keep[gi]].name === f.name ? ' (' + esc(relPath(g.files[keep[gi]].path)) + ')' : ''}</small>`}</span>
-            <span class="tag ${k ? 'k' : 'd'}">${k ? 'Se conserva' : 'Se elimina'}</span></label>`;
+            <span class="tag ${k ? 'k' : 'd'}">${k ? 'Se conserva' : 'Se descarta'}</span></label>`;
         }).join('') + '</div>').join('');
     dlg.querySelectorAll('input[type=radio]').forEach(i => i.onchange = () => { const top = $('#dlgBody').scrollTop; keep[+i.dataset.g] = +i.dataset.f; draw(); $('#dlgBody').scrollTop = top; });
     const del = r.groups.flatMap((g, gi) => g.files.filter((_, fi) => fi !== keep[gi]));
     const bytes = r.groups.reduce((a, g) => a + g.size * (g.files.length - 1), 0);
     $('#dlgSum').textContent = `${del.length} duplicados · ${fmtSize(bytes)}`;
-    $('#dlgOk').textContent = `Eliminar ${del.length} duplicado${del.length === 1 ? '' : 's'}`;
+    $('#dlgOk').textContent = `Descartar ${del.length} duplicado${del.length === 1 ? '' : 's'}`;
     $('#dlgOk').onclick = () => discardMany(del.map(f => f.path), 'duplicados');
   };
   openDlg('Archivos duplicados', `${r.groups.length} grupos · ${r.scanned} archivos revisados en «${folderName()}»`, '',
