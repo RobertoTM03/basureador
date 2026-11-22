@@ -906,20 +906,24 @@ async function copyCur(mode) {
 /* Menú contextual de la previsualización (clic derecho). En los modelos 3D el clic derecho mueve la cámara. */
 const ctxEl = $('#ctx');
 const closeCtx = () => ctxEl.classList.remove('on');
-function showCtx(x, y, e) {
+// Un menú u otro según dónde se pulse: la previsualización (derecha) ofrece copiar y abrir el elemento;
+// el panel de la lista (izquierda) ofrece herramientas sobre la carpeta que se está procesando.
+function previewItems(e) {
   const hasSel = !!String(getSelection());
-  const items = [
+  return [
     [hasSel ? 'Copiar texto seleccionado' : e.kind === 'image' ? 'Copiar imagen' : e.is_dir ? 'Copiar carpeta' : 'Copiar archivo', 'copy', () => copyCur('auto')],
     e.kind === 'image' && ['Copiar archivo', 'copyFile', () => copyCur('file')],
     ['Copiar ruta', 'copyPath', () => copyCur('path')],
     null,
     ['Mostrar en el Explorador', 'reveal', revealCur],
     !e.is_dir && ['Abrir con el programa predeterminado', 'open', openCur],
-    // Herramientas de carpeta: solo en la vista de una carpeta, y actúan sobre esa carpeta.
-    ...(e.is_dir ? [null,
-      ['Eliminar carpetas vacías...', 'emptyDirs', () => toolEmptyDirs(e.path)],
-      ['Buscar y eliminar duplicados...', 'dupes', () => toolDuplicates(e.path)]] : []),
   ].filter(i => i !== false);
+}
+const sideItems = () => [
+  ['Eliminar carpetas vacías...', 'emptyDirs', () => toolEmptyDirs(state.dir)],
+  ['Buscar y eliminar duplicados...', 'dupes', () => toolDuplicates(state.dir)],
+];
+function showCtx(x, y, items) {
   ctxEl.innerHTML = '';
   for (const it of items) {
     if (!it) { ctxEl.append(document.createElement('hr')); continue; }
@@ -934,7 +938,11 @@ function showCtx(x, y, e) {
 }
 $('#vw').addEventListener('contextmenu', ev => {
   const e = curEntry(); if (!e || e.kind === 'model' || state.busy) return;
-  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, e);
+  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, previewItems(e));
+});
+$('#side').addEventListener('contextmenu', ev => {
+  if (state.busy || !state.dir) return;
+  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, sideItems());
 });
 ctxEl.addEventListener('mousedown', ev => ev.preventDefault()); // no perder el texto seleccionado al pulsar
 document.addEventListener('pointerdown', ev => { if (!ctxEl.contains(ev.target)) closeCtx(); }, true);
