@@ -909,17 +909,16 @@ const closeCtx = () => ctxEl.classList.remove('on');
 function showCtx(x, y, e) {
   const hasSel = !!String(getSelection());
   const items = [
-    ...(e ? [
-      [hasSel ? 'Copiar texto seleccionado' : e.kind === 'image' ? 'Copiar imagen' : e.is_dir ? 'Copiar carpeta' : 'Copiar archivo', 'copy', () => copyCur('auto')],
-      e.kind === 'image' && ['Copiar archivo', 'copyFile', () => copyCur('file')],
-      ['Copiar ruta', 'copyPath', () => copyCur('path')],
-      null,
-      ['Mostrar en el Explorador', 'reveal', revealCur],
-      !e.is_dir && ['Abrir con el programa predeterminado', 'open', openCur],
-      null,
-    ] : []),
-    ['Eliminar carpetas vacías...', 'emptyDirs', toolEmptyDirs],
-    ['Buscar y eliminar duplicados...', 'dupes', toolDuplicates],
+    [hasSel ? 'Copiar texto seleccionado' : e.kind === 'image' ? 'Copiar imagen' : e.is_dir ? 'Copiar carpeta' : 'Copiar archivo', 'copy', () => copyCur('auto')],
+    e.kind === 'image' && ['Copiar archivo', 'copyFile', () => copyCur('file')],
+    ['Copiar ruta', 'copyPath', () => copyCur('path')],
+    null,
+    ['Mostrar en el Explorador', 'reveal', revealCur],
+    !e.is_dir && ['Abrir con el programa predeterminado', 'open', openCur],
+    // Herramientas de carpeta: solo en la vista de una carpeta, y actúan sobre esa carpeta.
+    ...(e.is_dir ? [null,
+      ['Eliminar carpetas vacías...', 'emptyDirs', () => toolEmptyDirs(e.path)],
+      ['Buscar y eliminar duplicados...', 'dupes', () => toolDuplicates(e.path)]] : []),
   ].filter(i => i !== false);
   ctxEl.innerHTML = '';
   for (const it of items) {
@@ -934,9 +933,8 @@ function showCtx(x, y, e) {
   ctxEl.style.top = Math.max(4, Math.min(y, innerHeight - ctxEl.offsetHeight - 4)) + 'px';
 }
 $('#vw').addEventListener('contextmenu', ev => {
-  const e = curEntry(); if (e && e.kind === 'model') return;
-  if (state.busy || !state.dir) return;
-  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, e || null);
+  const e = curEntry(); if (!e || e.kind === 'model' || state.busy) return;
+  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, e);
 });
 ctxEl.addEventListener('mousedown', ev => ev.preventDefault()); // no perder el texto seleccionado al pulsar
 document.addEventListener('pointerdown', ev => { if (!ctxEl.contains(ev.target)) closeCtx(); }, true);
@@ -952,8 +950,9 @@ function openDlg(title, sub, body, foot) {
   $('#dlgBody').innerHTML = body; $('#dlgFoot').innerHTML = foot;
   dlg.classList.remove('hidden'); $('#dlgBody').scrollTop = 0;
 }
-const relPath = p => p.slice(state.dir.length).replace(/^[\\/]+/, '') || p;
-const folderName = () => state.dir.split(/[\\/]/).filter(Boolean).pop() || state.dir;
+let toolDir = ''; // carpeta sobre la que actúa la herramienta abierta
+const relPath = p => p.slice(toolDir.length).replace(/^[\\/]+/, '') || p;
+const folderName = () => toolDir.split(/[\\/]/).filter(Boolean).pop() || toolDir;
 const whereGo = () => cfg.trash ? 'se moverán a la carpeta de eliminación' : 'se enviarán a la papelera de reciclaje';
 const imgRe = /\.(jpe?g|png|gif|webp|bmp|avif|jfif)$/i;
 
@@ -971,20 +970,21 @@ async function discardMany(paths, what) {
   try { await loadDir(state.dir, state.cur); } catch { render(); }
 }
 
-async function runTool(msg, cmd) {
+async function runTool(msg, cmd, dir) {
   if (state.busy) return null;
+  toolDir = dir;
   state.busy = true; state.gen++; showBusy(msg);
-  try { return await api(cmd, { path: state.dir }); }
+  try { return await api(cmd, { path: dir }); }
   catch (err) { toast(err.message, true); return null; }
   finally { hideBusy(); state.busy = false; }
 }
 
-async function toolEmptyDirs() {
-  const r = await runTool('Buscando carpetas vacías...', 'find_empty_dirs');
+async function toolEmptyDirs(dir) {
+  const r = await runTool('Buscando carpetas vacías...', 'find_empty_dirs', dir);
   if (!r) return;
-  if (!r.dirs.length) { toast(`No hay carpetas vacías en «${folderName()}» ni dentro de ella`); return; }
+  if (!r.dirs.length) { toast(`No hay carpetas vacías dentro de «${folderName()}»`); return; }
   const rows = r.dirs.map((d, i) => `<label class="row"><input type="checkbox" data-i="${i}" checked><span class="nm" title="${esc(d)}">${esc(relPath(d))}</span></label>`).join('');
-  openDlg('Eliminar carpetas vacías', `en «${folderName()}» y sus subcarpetas`,
+  openDlg('Eliminar carpetas vacías', `dentro de «${folderName()}»`,
     `<p class="note">Se consideran vacías las carpetas sin archivos (aunque tengan otras carpetas vacías dentro, o solo desktop.ini / thumbs.db). Al confirmar ${whereGo()}.</p>${rows}`,
     `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">Cancelar</button><button class="btn prim" id="dlgOk"></button>`);
   const upd = () => {
@@ -997,8 +997,8 @@ async function toolEmptyDirs() {
   $('#dlgOk').onclick = () => discardMany([...dlg.querySelectorAll('input:checked')].map(i => r.dirs[+i.dataset.i]), 'carpetas');
 }
 
-async function toolDuplicates() {
-  const r = await runTool('Buscando duplicados (se compara el contenido)...', 'find_duplicates');
+async function toolDuplicates(dir) {
+  const r = await runTool('Buscando duplicados (se compara el contenido)...', 'find_duplicates', dir);
   if (!r) return;
   if (!r.groups.length) { toast(`No hay duplicados en «${folderName()}» (${r.scanned} archivos revisados)`); return; }
   const keep = r.groups.map(() => 0); // índice del archivo que se conserva en cada grupo
