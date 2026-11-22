@@ -159,6 +159,12 @@ input[type=checkbox]{accent-color:var(--accent2);width:15px;height:15px;margin:0
 #busy.on{display:flex}
 #busy .spin{width:44px;height:44px;border-radius:50%;border:4px solid #4a4a4a;border-top-color:#3794ff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+#ctx{position:fixed;display:none;min-width:230px;background:#252526;border:1px solid #454545;border-radius:var(--r);padding:4px;box-shadow:0 4px 16px #000a;z-index:20;font-size:13px}
+#ctx.on{display:block}
+#ctx button{display:flex;width:100%;justify-content:space-between;gap:24px;align-items:center;background:none;border:0;color:var(--text);padding:6px 10px;border-radius:3px;text-align:left}
+#ctx button:hover{background:#094771}
+#ctx kbd{font:inherit;font-size:11px;color:var(--dim)}
+#ctx hr{border:0;border-top:1px solid #3a3a3a;margin:4px 2px}
 @keyframes fxFade{0%{opacity:0}15%{opacity:1}60%{opacity:1}100%{opacity:0}}
 @keyframes fxPop{0%{transform:scale(.6)}25%{transform:scale(1.05)}100%{transform:scale(1)}}
 /* Divisores redimensionables */
@@ -295,6 +301,7 @@ body.dragY,body.dragY *{cursor:row-resize!important}
   <header><img src="/logo.png" alt=""><b>Acerca de Basureador</b><span id="abVer"></span><button class="btn" id="abClose">Cerrar (Esc)</button></header>
   <div class="body" id="abBody"></div>
 </div></div>
+<div id="ctx"></div>
 <div id="toast"></div>
 
 <script>
@@ -454,7 +461,7 @@ function updateHints() {
   $('#bYes small').textContent = kt('keep');
   const tip = (sel, text, a) => { const el = $(sel); if (el) el.title = kt(a) ? `${text} (${kt(a)})` : text; };
   tip('#bSkip', 'Saltar', 'skip'); tip('#bOpen', 'Abrir con el programa predeterminado', 'open');
-  tip('#upBtn', 'Carpeta superior', 'up'); tip('#cp', 'Copiar', 'copy'); tip('#cpf', 'Copiar el archivo', 'copyFile'); tip('#undoBtn', 'Deshacer la última acción', 'undo');
+  tip('#upBtn', 'Carpeta superior', 'up'); tip('#undoBtn', 'Deshacer la última acción', 'undo');
   tip('#cfgBtn', 'Configuración', 'settings'); tip('#sort', 'Orden', 'sort'); tip('#filter', 'Filtro', 'filter');
   document.querySelectorAll('[data-about]').forEach(el => el.title = kt('about') ? `Información (${kt('about')})` : 'Información');
 }
@@ -634,10 +641,8 @@ const loadDocView = () => docP ||= new Promise((ok, no) => { const sc = document
 function renderInfo(e) {
   const idx = viewList().findIndex(x => x.path === e.path) + 1;
   $('#info').innerHTML = `<b title="${esc(e.path)}">${esc(e.name)}</b><span>${e.is_dir ? e.count + ' elementos' : fmtSize(e.size)}</span>
-    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="cp">Copiar</button>${e.kind === 'image' ? '<button class="link" id="cpf">Copiar archivo</button>' : ''}<button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
+    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
   $('#rev').onclick = revealCur;
-  $('#cp').onclick = () => copyCur('auto');
-  const cf = $('#cpf'); if (cf) cf.onclick = () => copyCur('file');
   $('#bYes').disabled = e.is_dir && e.count === 0;
 }
 
@@ -870,6 +875,39 @@ async function copyCur(mode) {
     toast(e.is_dir ? 'Carpeta copiada: pégala en el Explorador' : 'Archivo copiado: pégalo en el Explorador o en otra aplicación');
   } catch (err) { toast(err.message, true); }
 }
+/* Menú contextual de la previsualización (clic derecho). En los modelos 3D el clic derecho mueve la cámara. */
+const ctxEl = $('#ctx');
+const closeCtx = () => ctxEl.classList.remove('on');
+function showCtx(x, y, e) {
+  const hasSel = !!String(getSelection());
+  const items = [
+    [hasSel ? 'Copiar texto seleccionado' : e.kind === 'image' ? 'Copiar imagen' : e.is_dir ? 'Copiar carpeta' : 'Copiar archivo', 'copy', () => copyCur('auto')],
+    e.kind === 'image' && ['Copiar archivo', 'copyFile', () => copyCur('file')],
+    ['Copiar ruta', 'copyPath', () => copyCur('path')],
+    null,
+    ['Mostrar en el Explorador', 'reveal', revealCur],
+    !e.is_dir && ['Abrir con el programa predeterminado', 'open', openCur],
+  ].filter(i => i !== false);
+  ctxEl.innerHTML = '';
+  for (const it of items) {
+    if (!it) { ctxEl.append(document.createElement('hr')); continue; }
+    const b = document.createElement('button');
+    b.innerHTML = `<span>${esc(it[0])}</span><kbd>${esc(keys[it[1]].map(fmtBind)[0] || '')}</kbd>`;
+    b.onclick = () => { closeCtx(); it[2](); };
+    ctxEl.append(b);
+  }
+  ctxEl.classList.add('on');
+  ctxEl.style.left = Math.max(4, Math.min(x, innerWidth - ctxEl.offsetWidth - 4)) + 'px';
+  ctxEl.style.top = Math.max(4, Math.min(y, innerHeight - ctxEl.offsetHeight - 4)) + 'px';
+}
+$('#vw').addEventListener('contextmenu', ev => {
+  const e = curEntry(); if (!e || e.kind === 'model' || state.busy) return;
+  ev.preventDefault(); showCtx(ev.clientX, ev.clientY, e);
+});
+ctxEl.addEventListener('mousedown', ev => ev.preventDefault()); // no perder el texto seleccionado al pulsar
+document.addEventListener('pointerdown', ev => { if (!ctxEl.contains(ev.target)) closeCtx(); }, true);
+addEventListener('blur', closeCtx); addEventListener('resize', closeCtx); addEventListener('wheel', closeCtx, { passive: true });
+
 function togglePlay() { const m = $('#view video,#view audio'); if (m) m.paused ? m.play() : m.pause(); }
 function cycle(sel) { const el = $(sel); el.selectedIndex = (el.selectedIndex + 1) % el.options.length; refilter(); toast(el.options[el.selectedIndex].text); }
 function toggleHide() { const c = $('#hideDone'); c.checked = !c.checked; refilter(); toast(c.checked ? 'Ocultando procesados' : 'Mostrando procesados'); }
@@ -885,6 +923,7 @@ const RUN = {
 const REPEATABLE = new Set(['prev', 'next']);
 
 addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && ctxEl.classList.contains('on')) { ev.preventDefault(); closeCtx(); return; }
   if (capturing) { captureKey(ev); return; }
   if (!$('#about').classList.contains('hidden')) {
     const b = bindOf(ev);

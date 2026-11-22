@@ -12,7 +12,7 @@ Revisa una carpeta (Descargas, Vídeos...) elemento a elemento y decide si **con
 1. **Carpeta a explorar** (obligatoria).
 2. **Carpeta de destino** (opcional): lo conservado se mueve ahí. Si no eliges, se queda donde está y se marca como procesado (se guarda en `%APPDATA%\basureador`).
 3. **Carpeta de eliminación** (opcional): lo descartado se mueve ahí. Si no eliges, va a la papelera de reciclaje.
-4. Pulsa **Empezar**. Centro: previsualización. Izquierda: lista con orden y filtros. Abajo: nombre, información y botones. Los bordes de los paneles se arrastran para cambiar su tamaño (la esquina donde se cruzan cambia los dos a la vez).
+4. Pulsa **Empezar**. Centro: previsualización. Izquierda: lista con orden y filtros. Abajo: nombre, información y botones. Clic derecho sobre la previsualización: copiar (imagen, archivo, carpeta o ruta), mostrar en el Explorador y abrir (no en los modelos 3D, donde el clic derecho mueve la cámara). Los bordes de los paneles se arrastran para cambiar su tamaño (la esquina donde se cruzan cambia los dos a la vez).
 
 Se previsualizan imágenes, vídeo, audio, PDF, texto y código, modelos 3D, y documentos de Office (`.docx`, `.xlsx`, `.xls`, `.xlsm`, `.ods`). El detalle completo está en el botón **Información**. Lo que no se pueda previsualizar se revisa igual y se abre con su programa predeterminado.
 
