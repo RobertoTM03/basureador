@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::{HashMap, HashSet};
+use std::collections::hash_map::DefaultHasher;
 use std::fs;
+use std::hash::Hasher;
 use std::io::{Read, Seek, SeekFrom};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -49,6 +51,9 @@ enum Undo {
     Moved { from: PathBuf, to: PathBuf },
     Trashed { from: PathBuf },
     Kept { path: PathBuf },
+    /// Acciones por lotes (carpetas vacías, duplicados): se deshacen de una vez.
+    MovedMany(Vec<(PathBuf, PathBuf)>),
+    TrashedMany(Vec<PathBuf>),
 }
 
 struct App {
@@ -207,6 +212,195 @@ fn move_path(from: &Path, to: &Path) -> Result<(), String> {
         fs::copy(from, to).map_err(|e| format!("Error copiando: {e}"))?;
         fs::remove_file(from).map_err(|e| format!("Copiado, pero no se pudo borrar el original: {e}"))
     }
+}
+
+/// Restaura de la papelera los elementos que se enviaron desde esas rutas (el más reciente de cada una).
+fn restore_from_trash(paths: &[PathBuf]) -> Result<usize, String> {
+    let mut all: Vec<Option<trash::TrashItem>> = trash::os_limited::list()
+        .map_err(|e| format!("No se pudo leer la papelera: {e}"))?
+        .into_iter()
+        .map(Some)
+        .collect();
+    let mut picks = vec![];
+    for want in paths {
+        let w = want.to_string_lossy();
+        let best = (0..all.len())
+            .filter(|&i| all[i].as_ref().is_some_and(|it| same_path(&it.original_path().to_string_lossy(), &w)))
+            .max_by_key(|&i| all[i].as_ref().map(|it| it.time_deleted).unwrap_or(0));
+        if let Some(i) = best {
+            picks.extend(all[i].take());
+        }
+    }
+    if picks.is_empty() {
+        return Err("No se encontró el elemento en la papelera.".into());
+    }
+    let n = picks.len();
+    trash::os_limited::restore_all(picks).map_err(|e| format!("No se pudo restaurar: {e}"))?;
+    Ok(n)
+}
+
+/// ¿Es `p` la carpeta de destino o la de eliminación? Esas nunca se tocan en las búsquedas.
+fn is_excluded(cfg: &Config, p: &Path) -> bool {
+    let ps = p.to_string_lossy();
+    cfg.dest.as_deref().is_some_and(|d| same_path(d, &ps)) || cfg.trash.as_deref().is_some_and(|d| same_path(d, &ps))
+}
+
+/// ¿Está `p` dentro de la carpeta explorada? Las acciones por lotes no aceptan rutas de fuera.
+fn within_source(cfg: &Config, p: &Path) -> bool {
+    let n = |s: &str| s.replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    let (src, p) = (n(&cfg.source), n(&p.to_string_lossy()));
+    p.len() > src.len() && p.starts_with(&src) && p.as_bytes()[src.len()] == b'\\'
+}
+
+/// Recorre `dir`: (¿está vacía del todo?, carpetas vacías más externas que cuelgan de ella).
+/// Una carpeta que solo tiene carpetas vacías y archivos del sistema cuenta como vacía.
+/// Las carpetas ilegibles, los enlaces y el destino/eliminación cuentan como contenido.
+fn scan_empty(dir: &Path, cfg: &Config) -> (bool, Vec<PathBuf>) {
+    let Ok(rd) = fs::read_dir(dir) else { return (false, vec![]) };
+    let (mut empty, mut tops) = (true, vec![]);
+    for e in rd.flatten() {
+        if is_system_noise(&e.file_name().to_string_lossy()) {
+            continue;
+        }
+        let p = e.path();
+        match e.file_type() {
+            Ok(ft) if ft.is_dir() && !ft.is_symlink() && !is_excluded(cfg, &p) => {
+                let (sub_empty, sub_tops) = scan_empty(&p, cfg);
+                if sub_empty {
+                    tops.push(p);
+                } else {
+                    empty = false;
+                    tops.extend(sub_tops);
+                }
+            }
+            _ => empty = false,
+        }
+    }
+    (empty, tops)
+}
+
+struct FileInfo {
+    path: PathBuf,
+    size: u64,
+    modified: u64,
+}
+
+fn collect_files(dir: &Path, cfg: &Config, out: &mut Vec<FileInfo>) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        if is_system_noise(&e.file_name().to_string_lossy()) {
+            continue;
+        }
+        let p = e.path();
+        let Ok(ft) = e.file_type() else { continue };
+        if ft.is_symlink() {
+            continue;
+        }
+        if ft.is_dir() {
+            if !is_excluded(cfg, &p) {
+                collect_files(&p, cfg, out);
+            }
+        } else if let Ok(md) = e.metadata() {
+            if md.len() > 0 {
+                let modified = md.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+                out.push(FileInfo { path: p, size: md.len(), modified });
+            }
+        }
+    }
+}
+
+/// Hash de los primeros `limit` bytes (o de todo el archivo si no hay límite).
+fn hash_file(path: &Path, limit: Option<u64>) -> Option<u64> {
+    let mut f = fs::File::open(path).ok()?;
+    let mut h = DefaultHasher::new();
+    let mut buf = vec![0u8; 256 * 1024];
+    let mut left = limit.unwrap_or(u64::MAX);
+    while left > 0 {
+        let want = buf.len().min(left.min(usize::MAX as u64) as usize);
+        let n = f.read(&mut buf[..want]).ok()?;
+        if n == 0 {
+            break;
+        }
+        h.write(&buf[..n]);
+        left -= n as u64;
+    }
+    Some(h.finish())
+}
+
+/// Comparación byte a byte: el hash solo propone candidatos, nunca decide qué se borra.
+fn same_content(a: &Path, b: &Path) -> bool {
+    let (Ok(mut fa), Ok(mut fb)) = (fs::File::open(a), fs::File::open(b)) else { return false };
+    let (mut ba, mut bb) = (vec![0u8; 256 * 1024], vec![0u8; 256 * 1024]);
+    loop {
+        let Ok(na) = fa.read(&mut ba) else { return false };
+        if na == 0 {
+            return fb.read(&mut bb).map(|n| n == 0).unwrap_or(false);
+        }
+        if fb.read_exact(&mut bb[..na]).is_err() || ba[..na] != bb[..na] {
+            return false;
+        }
+    }
+}
+
+/// Nombres típicos de una copia: «foto (1).jpg», «foto - Copia.jpg», «Copia de foto.jpg»...
+fn looks_like_copy(path: &Path) -> bool {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let numbered = stem
+        .strip_suffix(')')
+        .and_then(|r| r.rsplit_once(" ("))
+        .is_some_and(|(_, n)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    numbered || stem.contains("- copia") || stem.contains("- copy") || stem.starts_with("copia de ") || stem.starts_with("copy of ")
+}
+
+/// Grupos de archivos con el mismo contenido. El primero de cada grupo es el original sugerido:
+/// el que no parece una copia y, entre iguales, el más antiguo.
+fn find_duplicates(dir: &Path, cfg: &Config) -> (usize, Vec<Vec<FileInfo>>) {
+    let mut files = vec![];
+    collect_files(dir, cfg, &mut files);
+    let scanned = files.len();
+    let mut by_size: HashMap<u64, Vec<FileInfo>> = HashMap::new();
+    for f in files {
+        by_size.entry(f.size).or_default().push(f);
+    }
+    let mut groups = vec![];
+    for (_, same_size) in by_size.into_iter().filter(|(_, v)| v.len() > 1) {
+        // Primero un hash barato (los primeros 64 KB) y después el completo, solo entre los que coinciden.
+        let mut by_head: HashMap<u64, Vec<FileInfo>> = HashMap::new();
+        for f in same_size {
+            if let Some(h) = hash_file(&f.path, Some(64 * 1024)) {
+                by_head.entry(h).or_default().push(f);
+            }
+        }
+        for (_, heads) in by_head.into_iter().filter(|(_, v)| v.len() > 1) {
+            let mut by_full: HashMap<u64, Vec<FileInfo>> = HashMap::new();
+            for f in heads {
+                if let Some(h) = hash_file(&f.path, None) {
+                    by_full.entry(h).or_default().push(f);
+                }
+            }
+            for (_, mut cands) in by_full.into_iter().filter(|(_, v)| v.len() > 1) {
+                let mut group = vec![cands.remove(0)];
+                for c in cands {
+                    if same_content(&group[0].path, &c.path) {
+                        group.push(c);
+                    }
+                }
+                if group.len() > 1 {
+                    group.sort_by(|a, b| {
+                        looks_like_copy(&a.path)
+                            .cmp(&looks_like_copy(&b.path))
+                            .then(a.modified.cmp(&b.modified))
+                            .then(a.path.as_os_str().len().cmp(&b.path.as_os_str().len()))
+                            .then(a.path.cmp(&b.path))
+                    });
+                    groups.push(group);
+                }
+            }
+        }
+    }
+    // Los grupos que más espacio liberan, primero.
+    groups.sort_by_key(|g| std::cmp::Reverse(g[0].size * (g.len() as u64 - 1)));
+    (scanned, groups)
 }
 
 fn target_in(cfg: &Config, file: &Path, base: &str) -> PathBuf {
@@ -385,17 +579,26 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                     Ok(json!({ "path": path.to_string_lossy(), "msg": "Marca eliminada" }))
                 }
                 Undo::Trashed { from } => {
-                    let want = from.to_string_lossy().to_string();
-                    let mut items: Vec<_> = trash::os_limited::list()
-                        .map_err(|e| format!("No se pudo leer la papelera: {e}"))?
-                        .into_iter()
-                        .filter(|i| same_path(&i.original_path().to_string_lossy(), &want))
-                        .collect();
-                    items.sort_by_key(|i| i.time_deleted);
-                    let item = items.pop().ok_or("No se encontró el elemento en la papelera.")?;
-                    trash::os_limited::restore_all([item])
-                        .map_err(|e| format!("No se pudo restaurar: {e}"))?;
-                    Ok(json!({ "path": want, "msg": "Restaurado desde la papelera" }))
+                    restore_from_trash(std::slice::from_ref(&from))?;
+                    Ok(json!({ "path": from.to_string_lossy(), "msg": "Restaurado desde la papelera" }))
+                }
+                // Lotes: la interfaz vuelve a leer la carpeta actual (los elementos pueden estar en varias).
+                Undo::MovedMany(pairs) => {
+                    let (mut ok, mut bad) = (0, 0);
+                    for (from, to) in pairs.iter().rev() {
+                        match move_path(to, &unique_target(from.clone())) {
+                            Ok(()) => ok += 1,
+                            Err(_) => bad += 1,
+                        }
+                    }
+                    if bad > 0 {
+                        return Err(format!("Se restauraron {ok} elementos; {bad} no se pudieron restaurar."));
+                    }
+                    Ok(json!({ "path": "", "msg": format!("Acción deshecha ({ok} elementos)") }))
+                }
+                Undo::TrashedMany(paths) => {
+                    let n = restore_from_trash(&paths)?;
+                    Ok(json!({ "path": "", "msg": format!("Restaurados {n} elementos desde la papelera") }))
                 }
             }
         }
@@ -415,6 +618,76 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 .spawn()
                 .map_err(|e| e.to_string())?;
             Ok(json!({}))
+        }
+        // Herramientas sobre una carpeta (y lo que cuelga de ella).
+        "find_empty_dirs" => {
+            let cfg = app.config()?;
+            let dir = PathBuf::from(s(&a, "path"));
+            if !dir.is_dir() {
+                return Err("La carpeta ya no existe.".into());
+            }
+            let (_, mut tops) = scan_empty(&dir, &cfg);
+            tops.sort();
+            Ok(json!({ "dirs": tops.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>() }))
+        }
+        "find_duplicates" => {
+            let cfg = app.config()?;
+            let dir = PathBuf::from(s(&a, "path"));
+            if !dir.is_dir() {
+                return Err("La carpeta ya no existe.".into());
+            }
+            let (scanned, groups) = find_duplicates(&dir, &cfg);
+            let groups: Vec<Value> = groups
+                .iter()
+                .map(|g| {
+                    json!({
+                        "size": g[0].size,
+                        "files": g.iter().map(|f| json!({
+                            "path": f.path.to_string_lossy(),
+                            "name": f.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+                            "modified": f.modified,
+                        })).collect::<Vec<_>>(),
+                    })
+                })
+                .collect();
+            Ok(json!({ "scanned": scanned, "groups": groups }))
+        }
+        // Descarta varios elementos a la vez, como «descartar» (carpeta de eliminación o papelera),
+        // y se deshace de una sola vez.
+        "discard_many" => {
+            let cfg = app.config()?;
+            let paths: Vec<PathBuf> = a
+                .get("paths")
+                .and_then(Value::as_array)
+                .map(|v| v.iter().filter_map(Value::as_str).map(PathBuf::from).collect())
+                .unwrap_or_default();
+            if paths.iter().any(|p| !within_source(&cfg, p)) {
+                return Err("Alguno de los elementos no está dentro de la carpeta explorada.".into());
+            }
+            let paths: Vec<PathBuf> = paths.into_iter().filter(|p| p.exists()).collect();
+            if paths.is_empty() {
+                return Err("Los elementos ya no existen.".into());
+            }
+            if let Some(t) = &cfg.trash {
+                let (mut done, mut failed) = (vec![], 0);
+                for p in paths {
+                    let to = target_in(&cfg, &p, t);
+                    match move_path(&p, &to) {
+                        Ok(()) => done.push((p, to)),
+                        Err(_) => failed += 1,
+                    }
+                }
+                let n = done.len();
+                if n > 0 {
+                    app.undo.lock().unwrap().push(Undo::MovedMany(done));
+                }
+                Ok(json!({ "done": n, "failed": failed }))
+            } else {
+                let n = paths.len();
+                trash::delete_all(&paths).map_err(|e| format!("No se pudo enviar a la papelera: {e}"))?;
+                app.undo.lock().unwrap().push(Undo::TrashedMany(paths));
+                Ok(json!({ "done": n, "failed": 0 }))
+            }
         }
         // Portapapeles: archivo o carpeta (CF_HDROP, se pega en el Explorador y en otras apps) y texto.
         "copy_file" => {
@@ -611,4 +884,83 @@ fn main() -> wry::Result<()> {
             _ => {}
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("basureador-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn cfg(source: &Path) -> Config {
+        Config { source: source.to_string_lossy().to_string(), dest: None, trash: None, keep_structure: true }
+    }
+
+    #[test]
+    fn carpetas_vacias_solo_las_mas_externas() {
+        let r = tmp("vacias");
+        fs::create_dir_all(r.join("a/b/c")).unwrap(); // a, b y c vacías: solo se reporta «a»
+        fs::create_dir_all(r.join("solo_ini")).unwrap();
+        fs::write(r.join("solo_ini/desktop.ini"), "x").unwrap(); // el ruido del sistema no cuenta
+        fs::create_dir_all(r.join("llena/vacia")).unwrap();
+        fs::write(r.join("llena/f.txt"), "x").unwrap(); // «llena» no se toca; «vacia» sí
+        let (_, mut tops) = scan_empty(&r, &cfg(&r));
+        tops.sort();
+        let rel: Vec<_> = tops.iter().map(|p| p.strip_prefix(&r).unwrap().to_string_lossy().replace('\\', "/")).collect();
+        assert_eq!(rel, ["a", "llena/vacia", "solo_ini"]);
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn carpetas_vacias_respeta_destino_y_eliminacion() {
+        let r = tmp("excluidas");
+        fs::create_dir_all(r.join("destino")).unwrap();
+        fs::create_dir_all(r.join("otra")).unwrap();
+        let c = Config { dest: Some(r.join("destino").to_string_lossy().to_string()), ..cfg(&r) };
+        let (_, tops) = scan_empty(&r, &c);
+        assert_eq!(tops, [r.join("otra")]);
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn duplicados_por_contenido() {
+        let r = tmp("dups");
+        fs::create_dir_all(r.join("sub")).unwrap();
+        let big = vec![7u8; 300_000];
+        fs::write(r.join("foto.bin"), &big).unwrap();
+        fs::write(r.join("sub/foto (1).bin"), &big).unwrap();
+        let mut distinto = big.clone(); // mismo tamaño y mismos primeros 64 KB, pero distinto al final
+        *distinto.last_mut().unwrap() = 8;
+        fs::write(r.join("casi.bin"), &distinto).unwrap();
+        fs::write(r.join("vacio1"), b"").unwrap(); // los archivos de 0 bytes se ignoran
+        fs::write(r.join("vacio2"), b"").unwrap();
+        fs::write(r.join("a.txt"), "hola").unwrap();
+        fs::write(r.join("b.txt"), "hola").unwrap();
+        let (scanned, groups) = find_duplicates(&r, &cfg(&r));
+        assert_eq!(scanned, 5);
+        assert_eq!(groups.len(), 2);
+        let names: Vec<Vec<String>> = groups
+            .iter()
+            .map(|g| g.iter().map(|f| f.path.file_name().unwrap().to_string_lossy().to_string()).collect())
+            .collect();
+        assert_eq!(names[0], ["foto.bin", "foto (1).bin"]); // el original sugerido no es la copia numerada
+        assert_eq!(names[1].len(), 2);
+        assert!(!names.iter().flatten().any(|n| n == "casi.bin"));
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn rutas_dentro_de_la_carpeta_explorada() {
+        let c = Config { source: "C:\\Users\\x\\Descargas".into(), dest: None, trash: None, keep_structure: true };
+        assert!(within_source(&c, Path::new("C:\\Users\\x\\Descargas\\a\\b.txt")));
+        assert!(within_source(&c, Path::new("c:/users/x/descargas/a")));
+        assert!(!within_source(&c, Path::new("C:\\Users\\x\\Descargas")));
+        assert!(!within_source(&c, Path::new("C:\\Users\\x\\DescargasOtra\\a")));
+        assert!(!within_source(&c, Path::new("C:\\Windows\\a")));
+    }
 }
