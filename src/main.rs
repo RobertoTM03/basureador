@@ -1,9 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::{HashMap, HashSet};
-use std::collections::hash_map::DefaultHasher;
+use std::collections::hash_map::{DefaultHasher, RandomState};
 use std::fs;
-use std::hash::Hasher;
+use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Seek, SeekFrom};
 use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
@@ -23,7 +23,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::{IconExtWindows, WindowExtWindows};
 use tao::window::{Icon, Theme, WindowBuilder};
 use wry::http::{header, Request, Response};
-use wry::{WebContext, WebViewBuilder, WebViewBuilderExtWindows};
+use wry::{NewWindowResponse, WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
 const INDEX_HTML: &str = include_str!("../assets/index.html");
 const I18N_JS: &str = include_str!("../assets/i18n.js");
@@ -751,6 +751,40 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
     }
 }
 
+// ───────────────────────── Seguridad ─────────────────────────
+// Lo que se previsualiza no es de fiar, y la página de la app puede mover y borrar archivos.
+
+const APP_URL: &str = "http://app.localhost/";
+
+/// La ventana solo puede estar en la propia interfaz: ni webs, ni archivos, ni lo que sirve `/file`.
+fn allowed_navigation(url: &str) -> bool {
+    url.strip_prefix(APP_URL).is_some_and(|rest| rest.is_empty() || rest.starts_with('#'))
+}
+
+/// Política de contenido de la interfaz: solo se ejecutan sus propios scripts (nada incrustado en un
+/// archivo ni enlaces `javascript:`) y no se carga nada de fuera.
+fn content_policy(nonce: &str) -> String {
+    format!(
+        "default-src 'none'; \
+         script-src {APP_URL}i18n.js {APP_URL}viewer3d.js {APP_URL}docview.js 'nonce-{nonce}'; \
+         style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; \
+         font-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'self'; \
+         base-uri 'none'; form-action 'none'"
+    )
+}
+
+/// La interfaz, con un número de un solo uso que autoriza su script incrustado.
+fn index_resp() -> Response<Vec<u8>> {
+    let nonce = format!("{:016x}", RandomState::new().hash_one(Instant::now()));
+    let html = INDEX_HTML.replacen("<script>", &format!("<script nonce=\"{nonce}\">"), 1);
+    Response::builder()
+        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::CONTENT_SECURITY_POLICY, content_policy(&nonce))
+        .body(html.into_bytes())
+        .unwrap()
+}
+
 // ───────────────────────── Servidor del protocolo "app" ─────────────────────────
 
 fn text_resp(status: u16, mime: &str, body: Vec<u8>) -> Response<Vec<u8>> {
@@ -805,9 +839,14 @@ fn serve_file(req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     }
     let mut b = Response::builder()
         .status(status)
-        .header(header::CONTENT_TYPE, mime)
+        .header(header::CONTENT_TYPE, mime.as_str())
         .header(header::ACCEPT_RANGES, "bytes")
-        .header(header::CACHE_CONTROL, "no-store");
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    // Un HTML o SVG abierto como documento se ejecutaría con los permisos de la app. Como imagen o texto no cambia.
+    if ["html", "xml", "svg"].iter().any(|t| mime.contains(t)) {
+        b = b.header(header::CONTENT_SECURITY_POLICY, "sandbox");
+    }
     if status == 206 {
         b = b.header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{len}"));
     }
@@ -817,7 +856,7 @@ fn serve_file(req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
 fn handle(app: &App, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = req.uri().path().to_string();
     if path == "/" {
-        return text_resp(200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec());
+        return index_resp();
     }
     if path == "/licenses.txt" {
         let text = format!("{LICENSE}
@@ -945,7 +984,9 @@ fn main() -> wry::Result<()> {
             let app = app2.clone();
             std::thread::spawn(move || responder.respond(handle(&app, req)));
         })
-        .with_url("http://app.localhost/")
+        .with_navigation_handler(|url| allowed_navigation(&url))
+        .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+        .with_url(APP_URL)
         .build(&window)
         .inspect_err(|e| {
             window.set_visible(false); // no dejar detrás del aviso una ventana vacía
@@ -1047,6 +1088,23 @@ mod tests {
         assert_eq!((scanned, groups.len()), (2, 1));
         assert!(groups[0].iter().all(|f| f.path.parent() == Some(r.as_path())));
         let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn solo_se_navega_a_la_interfaz() {
+        assert!(allowed_navigation("http://app.localhost/"));
+        assert!(allowed_navigation("http://app.localhost/#marcador"));
+        for url in ["https://example.com/", "http://app.localhost.example.com/", "http://app.localhost/file?p=a.html", "file:///C:/a.html"] {
+            assert!(!allowed_navigation(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn la_interfaz_lleva_su_politica_de_contenido() {
+        let res = index_resp();
+        let policy = res.headers()[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+        let nonce = policy.split("'nonce-").nth(1).unwrap().split('\'').next().unwrap();
+        assert!(String::from_utf8_lossy(res.body()).contains(&format!("<script nonce=\"{nonce}\">")));
     }
 
     fn junction(link: &Path, target: &Path) {

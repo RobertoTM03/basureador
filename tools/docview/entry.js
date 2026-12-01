@@ -20,8 +20,22 @@ const el = (tag, cls, text) => {
 async function mountDocx(box, buf) {
   const style = el('div'), body = el('div', 'od-docx');
   box.append(style, body);
-  await renderAsync(buf, body, style, { inWrapper: true, ignoreWidth: false, ignoreHeight: false, breakPages: true, useBase64URL: true });
+  // renderAltChunks: false — esa opción mete en un iframe el HTML que traiga el documento, y se ejecutaría.
+  await renderAsync(buf, body, style, { inWrapper: true, ignoreWidth: false, ignoreHeight: false, breakPages: true, useBase64URL: true, renderAltChunks: false });
+  disarmLinks(body);
   return () => {};
+}
+
+// Los enlaces de un documento no son de fiar: solo se conservan los que saltan dentro del propio documento.
+// El resto pierde el destino, que queda a la vista al pasar el ratón.
+function disarmLinks(root) {
+  root.querySelectorAll('a, area').forEach(a => {
+    const href = a.getAttribute('href') ?? a.getAttribute('xlink:href');
+    if (href == null || href.startsWith('#')) return;
+    a.removeAttribute('href');
+    a.removeAttribute('xlink:href');
+    if (href) a.title = href;
+  });
 }
 
 const colName = n => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
