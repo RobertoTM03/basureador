@@ -851,6 +851,39 @@ fn handle(app: &App, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     text_resp(404, "text/plain", b"not found".to_vec())
 }
 
+/// ¿Está Windows en español? Para avisos anteriores a la interfaz, que es quien fija el idioma.
+fn windows_in_spanish() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        safe fn GetUserDefaultUILanguage() -> u16;
+    }
+    const LANG_SPANISH: u16 = 0x0a;
+    GetUserDefaultUILanguage() & 0x3ff == LANG_SPANISH // los 10 bits bajos son el idioma, sin la región
+}
+
+/// Aviso nativo cuando no se puede crear el webview: sin él no hay interfaz ni consola donde decirlo.
+fn report_webview_error(error: &wry::Error) {
+    ENGLISH.store(!windows_in_spanish(), Ordering::Relaxed);
+    // Sin runtime, la consulta de versión falla o no devuelve nada; en otro caso el problema es distinto.
+    let installed = wry::webview_version().is_ok_and(|v| !v.is_empty());
+    let message = if installed {
+        format!("{}
+
+{error}", tr("No se pudo iniciar la interfaz de la aplicación.", "The application interface could not be started."))
+    } else {
+        tr(
+            "Falta Microsoft Edge WebView2 Runtime. Instálalo para poder usar Basureador.",
+            "Microsoft Edge WebView2 Runtime is missing. Install it to use Basureador.",
+        )
+        .into()
+    };
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Basureador")
+        .set_description(message)
+        .show();
+}
+
 fn main() -> wry::Result<()> {
     let (tx, rx) = mpsc::channel::<()>();
     let app = Arc::new(App::load(tx));
@@ -913,7 +946,11 @@ fn main() -> wry::Result<()> {
             std::thread::spawn(move || responder.respond(handle(&app, req)));
         })
         .with_url("http://app.localhost/")
-        .build(&window)?;
+        .build(&window)
+        .inspect_err(|e| {
+            window.set_visible(false); // no dejar detrás del aviso una ventana vacía
+            report_webview_error(e);
+        })?;
 
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
