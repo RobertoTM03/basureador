@@ -148,3 +148,7 @@ To build it, see [Build it yourself](#build-it-yourself). Run the tests with `ca
 ## License
 
 [MIT](LICENSE). Third-party components keep their own licenses: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). The app also shows them in its **About** window.
+
+## Use of artificial intelligence
+
+Generative artificial intelligence was used to develop this project: Claude (Anthropic), through Claude Code, as a coding and writing assistant. It contributed to the code, tests, translations and documentation.

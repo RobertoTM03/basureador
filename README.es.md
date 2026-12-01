@@ -148,3 +148,7 @@ Para compilar, mira [Compilarlo tú mismo](#compilarlo-tú-mismo). Los tests se 
 ## Licencia
 
 [MIT](LICENSE). Los componentes de terceros conservan sus licencias: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). La app también los muestra en su ventana **Información**.
+
+## Uso de inteligencia artificial
+
+En el desarrollo de este proyecto se ha usado inteligencia artificial generativa: Claude (Anthropic), a través de Claude Code, como asistente de programación y redacción. Ha participado en el código, las pruebas, las traducciones y la documentación.
