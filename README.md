@@ -44,7 +44,7 @@ Images, video, audio, PDF, text and code, 3D models, Word documents (`.docx`) an
 
 ### Clear out duplicates in one go
 
-Files are compared **byte by byte**, not just by name. You choose which copy stays and the rest are discarded at once.
+Files are compared **byte by byte**, not just by name. It searches the folder you are viewing and, if you tick **Include subfolders**, the ones inside it too. You choose which copy stays and the rest are discarded at once.
 
 <div align="center">
 <img src="docs/img/en/duplicados.png" alt="Duplicate files dialog, showing which copy is kept and which is discarded in each group" width="900">

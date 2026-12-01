@@ -114,6 +114,8 @@
       'dentro de «{name}»': 'inside “{name}”',
       'Se consideran vacías las carpetas sin archivos (aunque tengan otras carpetas vacías dentro, o solo desktop.ini / thumbs.db). Al confirmar {where}.': 'Folders without files count as empty (even if they hold other empty folders, or only desktop.ini / thumbs.db). When you confirm, {where}.',
       'Cancelar': 'Cancel',
+      'Cerrar': 'Close',
+      'Incluir subcarpetas': 'Include subfolders',
       '{n} de {total} seleccionadas': '{n} of {total} selected',
       'Descartar 1 carpeta': 'Discard 1 folder', 'Descartar {n} carpetas': 'Discard {n} folders',
       'Buscando duplicados (se compara el contenido)...': 'Looking for duplicates (comparing contents)...',

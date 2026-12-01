@@ -44,7 +44,7 @@ Imágenes, vídeo, audio, PDF, texto y código, modelos 3D, documentos de Word (
 
 ### Duplicados, fuera de golpe
 
-Compara el contenido **byte a byte**, no solo el nombre. Tú eliges qué copia se queda y el resto se descarta de una vez.
+Compara el contenido **byte a byte**, no solo el nombre. Busca en la carpeta que estás viendo y, si marcas **Incluir subcarpetas**, también en las de dentro. Tú eliges qué copia se queda y el resto se descarta de una vez.
 
 <div align="center">
 <img src="docs/img/duplicados.png" alt="Diálogo de archivos duplicados, con la copia que se conserva y la que se descarta en cada grupo" width="900">

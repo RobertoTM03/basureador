@@ -316,7 +316,7 @@ struct FileInfo {
     modified: u64,
 }
 
-fn collect_files(dir: &Path, cfg: &Config, out: &mut Vec<FileInfo>) {
+fn collect_files(dir: &Path, cfg: &Config, recursive: bool, out: &mut Vec<FileInfo>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         if is_system_noise(&e.file_name().to_string_lossy()) {
@@ -328,8 +328,8 @@ fn collect_files(dir: &Path, cfg: &Config, out: &mut Vec<FileInfo>) {
             continue;
         }
         if ft.is_dir() {
-            if !is_excluded(cfg, &p) {
-                collect_files(&p, cfg, out);
+            if recursive && !is_excluded(cfg, &p) {
+                collect_files(&p, cfg, recursive, out);
             }
         } else if let Ok(md) = e.metadata() {
             if md.len() > 0 {
@@ -385,9 +385,9 @@ fn looks_like_copy(path: &Path) -> bool {
 
 /// Grupos de archivos con el mismo contenido. El primero de cada grupo es el original sugerido:
 /// el que no parece una copia y, entre iguales, el más antiguo.
-fn find_duplicates(dir: &Path, cfg: &Config) -> (usize, Vec<Vec<FileInfo>>) {
+fn find_duplicates(dir: &Path, cfg: &Config, recursive: bool) -> (usize, Vec<Vec<FileInfo>>) {
     let mut files = vec![];
-    collect_files(dir, cfg, &mut files);
+    collect_files(dir, cfg, recursive, &mut files);
     let scanned = files.len();
     let mut by_size: HashMap<u64, Vec<FileInfo>> = HashMap::new();
     for f in files {
@@ -651,7 +651,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?;
             Ok(json!({}))
         }
-        // Herramientas sobre una carpeta (y lo que cuelga de ella).
+        // Herramientas sobre una carpeta. Las subcarpetas solo entran en los duplicados si se pide.
         "find_empty_dirs" => {
             let cfg = app.config()?;
             let dir = PathBuf::from(s(&a, "path"));
@@ -668,7 +668,8 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             if !dir.is_dir() {
                 return Err(tr("La carpeta ya no existe.", "The folder no longer exists.").into());
             }
-            let (scanned, groups) = find_duplicates(&dir, &cfg);
+            let recursive = a.get("recursive").and_then(Value::as_bool).unwrap_or(false);
+            let (scanned, groups) = find_duplicates(&dir, &cfg, recursive);
             let groups: Vec<Value> = groups
                 .iter()
                 .map(|g| {
@@ -982,7 +983,7 @@ mod tests {
         fs::write(r.join("vacio2"), b"").unwrap();
         fs::write(r.join("a.txt"), "hola").unwrap();
         fs::write(r.join("b.txt"), "hola").unwrap();
-        let (scanned, groups) = find_duplicates(&r, &cfg(&r));
+        let (scanned, groups) = find_duplicates(&r, &cfg(&r), true);
         assert_eq!(scanned, 5);
         assert_eq!(groups.len(), 2);
         let names: Vec<Vec<String>> = groups
@@ -992,6 +993,22 @@ mod tests {
         assert_eq!(names[0], ["foto.bin", "foto (1).bin"]); // el original sugerido no es la copia numerada
         assert_eq!(names[1].len(), 2);
         assert!(!names.iter().flatten().any(|n| n == "casi.bin"));
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn duplicados_sin_subcarpetas() {
+        let r = tmp("dups-planos");
+        fs::create_dir_all(r.join("sub")).unwrap();
+        fs::write(r.join("a.txt"), "hola").unwrap();
+        fs::write(r.join("sub/a.txt"), "hola").unwrap(); // igual, pero en otra carpeta
+        fs::write(r.join("sub/b.txt"), "hola").unwrap();
+        let (scanned, groups) = find_duplicates(&r, &cfg(&r), false);
+        assert_eq!((scanned, groups.len()), (1, 0));
+        fs::write(r.join("a (1).txt"), "hola").unwrap();
+        let (scanned, groups) = find_duplicates(&r, &cfg(&r), false);
+        assert_eq!((scanned, groups.len()), (2, 1));
+        assert!(groups[0].iter().all(|f| f.path.parent() == Some(r.as_path())));
         let _ = fs::remove_dir_all(&r);
     }
 

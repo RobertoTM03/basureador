@@ -997,11 +997,11 @@ async function discardMany(paths, what) {
   try { await loadDir(state.dir, state.cur); } catch { render(); }
 }
 
-async function runTool(msg, cmd, dir) {
+async function runTool(msg, cmd, dir, args) {
   if (state.busy) return null;
   toolDir = dir;
   state.busy = true; state.gen++; showBusy(msg);
-  try { return await api(cmd, { path: dir }); }
+  try { return await api(cmd, { path: dir, ...args }); }
   catch (err) { toast(err.message, true); return null; }
   finally { hideBusy(); state.busy = false; }
 }
@@ -1024,13 +1024,15 @@ async function toolEmptyDirs(dir) {
   $('#dlgOk').onclick = () => discardMany([...dlg.querySelectorAll('input:checked')].map(i => r.dirs[+i.dataset.i]), 'carpetas');
 }
 
-async function toolDuplicates(dir) {
-  const r = await runTool(tr('Buscando duplicados (se compara el contenido)...'), 'find_duplicates', dir);
+// Por defecto solo se compara lo que hay en la propia carpeta; el diálogo permite incluir las subcarpetas.
+async function toolDuplicates(dir, recursive = false) {
+  const r = await runTool(tr('Buscando duplicados (se compara el contenido)...'), 'find_duplicates', dir, { recursive });
   if (!r) return;
-  if (!r.groups.length) { toast(tr('No hay duplicados en «{name}» ({n} archivos revisados)', { name: folderName(), n: r.scanned })); return; }
+  const option = `<label class="row"><input type="checkbox" id="dlgSubdirs" ${recursive ? 'checked' : ''}>${tr('Incluir subcarpetas')}</label>`;
+  const bindOption = () => { $('#dlgSubdirs').onchange = ev => { const on = ev.target.checked; closeDlg(); toolDuplicates(dir, on); }; };
   const keep = r.groups.map(() => 0); // índice del archivo que se conserva en cada grupo
   const draw = () => {
-    $('#dlgBody').innerHTML = `<p class="note">${tr('«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se descartan los demás. Al confirmar {where}.', { where: whereGo() })}</p>` +
+    $('#dlgBody').innerHTML = option + `<p class="note">${tr('«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se descartan los demás. Al confirmar {where}.', { where: whereGo() })}</p>` +
       r.groups.map((g, gi) => `<div class="grp"><div class="gh">${tr('{n} archivos iguales · {size} cada uno · se liberan {freed}', { n: g.files.length, size: fmtSize(g.size), freed: fmtSize(g.size * (g.files.length - 1)) })}</div>` +
         g.files.map((f, fi) => {
           const k = keep[gi] === fi;
@@ -1040,6 +1042,7 @@ async function toolDuplicates(dir) {
             ${k ? '' : `<small>${tr('Duplicado de «{name}»', { name: esc(g.files[keep[gi]].name) })}${g.files[keep[gi]].name === f.name ? ' (' + esc(relPath(g.files[keep[gi]].path)) + ')' : ''}</small>`}</span>
             <span class="tag ${k ? 'k' : 'd'}">${tr(k ? 'Se conserva' : 'Se descarta')}</span></label>`;
         }).join('') + '</div>').join('');
+    bindOption();
     dlg.querySelectorAll('input[type=radio]').forEach(i => i.onchange = () => { const top = $('#dlgBody').scrollTop; keep[+i.dataset.g] = +i.dataset.f; draw(); $('#dlgBody').scrollTop = top; });
     const del = r.groups.flatMap((g, gi) => g.files.filter((_, fi) => fi !== keep[gi]));
     const bytes = r.groups.reduce((a, g) => a + g.size * (g.files.length - 1), 0);
@@ -1047,6 +1050,13 @@ async function toolDuplicates(dir) {
     $('#dlgOk').textContent = del.length === 1 ? tr('Descartar 1 duplicado') : tr('Descartar {n} duplicados', { n: del.length });
     $('#dlgOk').onclick = () => discardMany(del.map(f => f.path), 'duplicados');
   };
+  if (!r.groups.length) {
+    openDlg(tr('Archivos duplicados'), '', option + `<p class="note">${tr('No hay duplicados en «{name}» ({n} archivos revisados)', { name: esc(folderName()), n: r.scanned })}</p>`,
+      `<span class="sp"></span><button class="btn" id="dlgNo">${tr('Cerrar')}</button>`);
+    $('#dlgNo').onclick = closeDlg;
+    bindOption();
+    return;
+  }
   openDlg(tr('Archivos duplicados'), tr('{g} grupos · {n} archivos revisados en «{name}»', { g: r.groups.length, n: r.scanned, name: folderName() }), '',
     `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">${tr('Cancelar')}</button><button class="btn prim" id="dlgOk"></button>`);
   $('#dlgNo').onclick = closeDlg;
