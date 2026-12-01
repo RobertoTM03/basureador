@@ -1,37 +1,150 @@
+<div align="center">
+
+<img src="assets/logo.png" alt="Basureador icon" width="128" height="128">
+
 # Basureador
 
-Revisa una carpeta (Descargas, Vídeos...) elemento a elemento y decide si **conservar** (verde) o **descartar** (rojo).
+**Keep it or toss it? Decide in a second.**<br>
+Review a folder one item at a time: **keep** or **discard**.
 
-## Probarlo (sin compilar)
+**English** · [Español](README.es.md)
 
-1. Ejecuta `dist\basureador.exe` (un único archivo, unos 2 MB).
-2. Requiere Windows 10/11 con WebView2 (ya incluido en Windows 11).
+[![Download for Windows](https://img.shields.io/badge/Download-basureador.exe-2a9650?style=for-the-badge&logo=windows)](https://github.com/RobertoTM03/basureador/releases/latest/download/basureador.exe)
 
-## Uso
+Windows 10 and 11 · A single file of about 3.2 MB · No installation · [MIT License](LICENSE)
 
-1. **Carpeta a explorar** (obligatoria).
-2. **Carpeta de destino** (opcional): lo conservado se mueve ahí. Si no eliges, se queda donde está y se marca como procesado (se guarda en `%APPDATA%\basureador`).
-3. **Carpeta de eliminación** (opcional): lo descartado se mueve ahí. Si no eliges, va a la papelera de reciclaje.
-4. Pulsa **Empezar**. Centro: previsualización. Izquierda: lista con orden y filtros. Abajo: nombre, información y botones. Clic derecho sobre la previsualización: copiar (imagen, archivo, carpeta o ruta), mostrar en el Explorador y abrir (no en los modelos 3D, donde el clic derecho mueve la cámara). Clic derecho sobre la lista de la izquierda (filtros y elementos): herramientas sobre la carpeta que se está procesando y lo que cuelga de ella. **Descartar carpetas vacías** muestra la lista para que desmarques las que quieras conservar. **Buscar y descartar duplicados** compara el contenido byte a byte y muestra cada grupo con «X es duplicado de Y»; eliges cuál conservar y se descartan los demás. Ambas envían a la carpeta de eliminación o a la papelera, y `Ctrl+Z` las deshace de una vez. Los bordes de los paneles se arrastran para cambiar su tamaño (la esquina donde se cruzan cambia los dos a la vez).
+<img src="docs/img/en/revision.png" alt="Review screen: item list, preview, and the Discard and Keep buttons" width="900">
 
-Se previsualizan imágenes, vídeo, audio, PDF, texto y código, modelos 3D, y documentos de Office (`.docx`, `.xlsx`, `.xls`, `.xlsm`, `.ods`). El detalle completo está en el botón **Información**. Lo que no se pueda previsualizar se revisa igual y se abre con su programa predeterminado.
+</div>
 
-Las carpetas se pueden abrir; una carpeta vacía solo se puede descartar.
+## How it works
 
-Si cambias algo desde fuera mientras revisas (borrar, mover o copiar archivos en el Explorador, una descarga que termina...), la lista se actualiza sola y aparece un aviso con lo que ha cambiado. La previsualización solo se rehace si el elemento que estás viendo desaparece o cambia.
+1. **Pick the folder** you want to review.
+2. **Look at each item** in the preview.
+3. **Decide** with one key: `→` keep, `←` discard, `Tab` skip.
 
-Atajos por defecto (se pueden cambiar en la pantalla de configuración): `←`/`Supr` descartar · `→`/`Intro` conservar · `Tab` saltar · `Ctrl+Z` deshacer · `↑`/`↓` moverse · `E` entrar en la carpeta · `Retroceso` carpeta superior · `O` abrir con el programa predeterminado · `R` mostrar en el Explorador · `Ctrl+C` copiar (una imagen se copia como imagen; el resto, como archivo; si hay texto seleccionado, ese texto) · `Ctrl+Alt+C` copiar el archivo · `Ctrl+Alt+P` copiar la ruta · `Espacio` pausa/play · `F1` información.
+Made a mistake? `Ctrl+Z` undoes it. Whatever you discard goes to the **Recycle Bin** or to a folder of your choice.
 
-Notas:
-- Los vídeos con códecs que Windows no reproduce (p. ej. HEVC sin extensión, AVI) muestran el botón para abrirlos con tu reproductor.
-- Los documentos de Word se dibujan de forma aproximada (fuentes y maquetación pueden no coincidir con Word). Las hojas de cálculo muestran los valores, no las fórmulas ni el formato, hasta 1000 filas y 60 columnas. Las presentaciones (`.pptx`, `.ppt`) y los formatos antiguos de Word (`.doc`) no se previsualizan: se abren con su programa predeterminado.
-- Windows puede borrar definitivamente en lugar de usar la papelera si el archivo es muy grande.
-- Mientras revisas una carpeta, Windows no deja renombrar ni mover las carpetas que la contienen (la aplicación las está vigilando). Se libera al pulsar **Configuración** o al cerrar la aplicación. Renombrar, borrar o mover lo que hay dentro no tiene ningún problema.
+## Main features
 
-## Compilar (opcional)
+### Preview without leaving the app
 
-`cargo build --release` → `target\release\basureador.exe`
+Images, video, audio, PDF, text and code, 3D models, Word documents (`.docx`) and spreadsheets (`.xlsx`, `.xls`, `.xlsm`, `.ods`).
 
-El icono (`assets\icon.ico`) se incrusta en el exe con `build.rs`, que necesita el compilador de recursos de Windows (`rc.exe`, incluido en el Windows SDK); sin él compila igual, pero sin icono. Para cambiar el logo, sustituye `tools\icon\logo-original.png` y ejecuta `python tools\icon\make_icon.py` (requiere Pillow): regenera el `.ico` con esquinas redondeadas y el `logo.png` que se muestra dentro de la aplicación.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/en/modelo3d.png" alt="3D model preview"></td>
+    <td width="50%"><img src="docs/img/en/hoja.png" alt="Spreadsheet preview"></td>
+  </tr>
+  <tr>
+    <td align="center">3D models you can rotate and zoom</td>
+    <td align="center">Spreadsheets with their tabs</td>
+  </tr>
+</table>
 
-Los visores de 3D y de documentos son archivos JavaScript ya empaquetados en `assets\` (`viewer3d.js`, `docview.js`). Solo hace falta regenerarlos si se cambian: sus fuentes están en `tools\viewer3d` y `tools\docview` (`npm install` y `npm run build` en cada carpeta).
+### Clear out duplicates in one go
+
+Files are compared **byte by byte**, not just by name. You choose which copy stays and the rest are discarded at once.
+
+<div align="center">
+<img src="docs/img/en/duplicados.png" alt="Duplicate files dialog, showing which copy is kept and which is discarded in each group" width="900">
+</div>
+
+### And also
+
+- **Empty folders:** finds them all, and you untick the ones you want to keep.
+- **Pick up where you left off:** kept items are marked as processed, or moved to a destination folder.
+- **Always up to date:** if the folder changes (a download finishes, for instance), the list refreshes by itself.
+- **Your way:** configurable shortcuts, sorting, filters and resizable panels.
+- **English and Spanish:** it follows your Windows language, and you can switch at the top right of the setup screen.
+- **Stays on your computer:** your files are not uploaded anywhere.
+
+## Download
+
+1. Download [`basureador.exe`](https://github.com/RobertoTM03/basureador/releases/latest/download/basureador.exe) (or see [all releases](https://github.com/RobertoTM03/basureador/releases)).
+2. Open it. There is nothing to install.
+
+> [!NOTE]
+> The executable is not signed, so Windows SmartScreen may warn you the first time: click **More info → Run anyway**. If you don't trust it, you can [build it yourself](#build-it-yourself).
+
+It needs WebView2, which already ships with Windows 11.
+
+## Build it yourself
+
+This way the `.exe` comes from the code you can inspect in this repository.
+
+1. Install [Rust](https://rustup.rs) (1.85 or later) and the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload, which includes the Windows SDK.
+2. Get the code and build it:
+
+   ```sh
+   git clone https://github.com/RobertoTM03/basureador
+   cd basureador
+   cargo build --release --locked
+   ```
+
+3. The program is at `target\release\basureador.exe`.
+
+You don't need Node: the JavaScript viewers are already bundled in `assets\`.
+
+## Supported formats
+
+| Type | Extensions | Notes |
+|---|---|---|
+| Image | `jpg` `jpeg` `jfif` `png` `gif` `webp` `bmp` `svg` `avif` `ico` | |
+| Video | `mp4` `m4v` `webm` `mkv` `mov` `ogv` `avi` `wmv` `flv` `mpg` `mpeg` `3gp` | Depends on Windows codecs. If it can't be played, open it in your own player. |
+| Audio | `mp3` `wav` `ogg` `flac` `m4a` `aac` `opus` `wma` | Depends on Windows codecs. |
+| PDF | `pdf` | |
+| 3D model | `glb` `gltf` `obj` `stl` `ply` `fbx` | |
+| Document | `docx` | Approximate rendering. |
+| Spreadsheet | `xlsx` `xlsm` `xls` `ods` | Values only, up to 1,000 rows and 60 columns. |
+| Text and data | `txt` `md` `log` `csv` `tsv` `json` `xml` `yaml` `yml` `toml` `ini` `cfg` `srt` `lrc` | The first 256 KB are shown. |
+| Code | `rs` `py` `js` `jsx` `tsx` `html` `htm` `css` `c` `h` `cpp` `hpp` `java` `cs` `go` `sh` `bat` `ps1` `sql` | Shown as text, never executed. |
+
+Any other file can still be reviewed and opened with its default program.
+
+## Keyboard shortcuts
+
+You can change them on the setup screen.
+
+| Key | Action |
+|---|---|
+| `←` / `Del` | Discard |
+| `→` / `Enter` | Keep |
+| `Tab` | Skip |
+| `Ctrl+Z` | Undo |
+| `↑` / `↓` | Move through the list |
+| `E` / `Backspace` | Enter the folder / go up |
+| `O` | Open with the default program |
+| `R` | Show in File Explorer |
+| `Ctrl+C` | Copy (image, file or selected text) |
+| `Ctrl+Alt+C` / `Ctrl+Alt+P` | Copy the file / the path |
+| `Space` | Play or pause |
+| `F1` | About |
+
+Right-click the preview to copy, open or show in File Explorer (on 3D models it moves the camera instead). Right-click the list on the left for the empty-folder and duplicate tools.
+
+## Good to know
+
+- Without a destination folder, kept items stay where they are and the mark is saved in `%APPDATA%\basureador`.
+- An empty folder can only be discarded.
+- Videos with codecs Windows can't play (HEVC without the extension, AVI...) open in your own player.
+- Word documents are rendered approximately. Spreadsheets show values, without formulas or formatting.
+- `.pptx`, `.ppt` and `.doc` have no preview.
+- Windows may permanently delete very large files instead of sending them to the Recycle Bin.
+- While you review a folder, Windows won't let you rename or move the folders that contain it. It is released when you go back to **Settings** or close the app.
+
+## For developers
+
+Written in Rust (`tao` + `wry`), with an HTML and JavaScript interface.
+
+To build it, see [Build it yourself](#build-it-yourself). Run the tests with `cargo test`.
+
+- **Icon:** `build.rs` embeds it using `rc.exe` (Windows SDK); without it the build still works, just with no icon. To change it, replace `tools\icon\logo-original.png` and run `python tools\icon\make_icon.py` (requires Pillow).
+- **Viewers:** `assets\viewer3d.js` and `assets\docview.js` are committed already bundled. To regenerate them, run `npm ci` and `npm run build` in `tools\viewer3d` or `tools\docview`.
+- **Translations:** every interface text lives in `assets\i18n.js`, keyed by the Spanish original. To add a language, add an entry to `LANGS` and a block to `DICT`. Messages produced by Rust (`tr` in `src\main.rs`) only cover Spanish and English; any other language gets them in English.
+- **Third-party notices:** after changing dependencies, run `python tools\licenses\generate.py`.
+- **Publishing a release:** update `version` in `Cargo.toml` and push a `v*` tag (e.g. `v0.1.0`). GitHub Actions builds and publishes the `.exe`.
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own licenses: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). The app also shows them in its **About** window.
