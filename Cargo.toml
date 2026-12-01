@@ -2,6 +2,9 @@
 name = "basureador"
 version = "0.1.0"
 edition = "2024"
+description = "Revisa una carpeta elemento a elemento y decide qué conservar y qué descartar"
+license = "MIT"
+repository = "https://github.com/RobertoTM03/basureador"
 
 [dependencies]
 clipboard-win = "5.4.3"
