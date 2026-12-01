@@ -50,6 +50,8 @@ select option{background:var(--input)}
 .pick .path.empty{color:var(--dim);direction:ltr}
 .check{display:flex;gap:8px;align-items:center;margin:4px 0 0;color:#e7e7e7}
 input[type=checkbox]{accent-color:var(--accent2);width:15px;height:15px;margin:0}
+/* Sin esto, las casillas y botones de opción sin marcar salen en blanco sobre el tema oscuro. */
+input[type=checkbox],input[type=radio]{color-scheme:dark;accent-color:var(--accent2)}
 .bar{display:flex;align-items:center;gap:14px;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
 .go{padding:7px 26px;font-size:13px;border-radius:var(--r)}
 .go:disabled{opacity:.4;cursor:not-allowed}
@@ -175,6 +177,9 @@ input[type=checkbox]{accent-color:var(--accent2);width:15px;height:15px;margin:0
 #dlg footer{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
 #dlg footer .sp{flex:1;color:var(--dim);font-size:12px}
 #dlg .note{color:var(--dim);font-size:12px;margin:6px 0 10px}
+/* Opciones de una herramienta: franja fija arriba del diálogo, como la de la lista lateral. */
+#dlg .opts{position:sticky;top:-8px;z-index:1;margin:-8px -18px 6px;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+#dlg .opts label{display:inline-flex;gap:6px;align-items:center;color:var(--text);font-size:12px;cursor:pointer}
 #dlg .row{display:flex;align-items:center;gap:10px;padding:5px 0;margin:0}
 #dlg .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,monospace;font-size:12px}
 #dlg .grp{border:1px solid var(--line);border-radius:var(--r);margin:0 0 10px;background:#2a2a2b}
@@ -1028,7 +1033,7 @@ async function toolEmptyDirs(dir) {
 async function toolDuplicates(dir, recursive = false) {
   const r = await runTool(tr('Buscando duplicados (se compara el contenido)...'), 'find_duplicates', dir, { recursive });
   if (!r) return;
-  const option = `<label class="row"><input type="checkbox" id="dlgSubdirs" ${recursive ? 'checked' : ''}>${tr('Incluir subcarpetas')}</label>`;
+  const option = `<div class="opts"><label><input type="checkbox" id="dlgSubdirs" ${recursive ? 'checked' : ''}>${tr('Incluir subcarpetas')}</label></div>`;
   const bindOption = () => { $('#dlgSubdirs').onchange = ev => { const on = ev.target.checked; closeDlg(); toolDuplicates(dir, on); }; };
   const keep = r.groups.map(() => 0); // índice del archivo que se conserva en cada grupo
   const draw = () => {
