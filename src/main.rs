@@ -8,6 +8,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -25,12 +26,22 @@ use wry::http::{header, Request, Response};
 use wry::{WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
 const INDEX_HTML: &str = include_str!("../assets/index.html");
+const I18N_JS: &str = include_str!("../assets/i18n.js");
 const VIEWER_3D: &str = include_str!("../assets/viewer3d.js");
 const VIEWER_DOCS: &str = include_str!("../assets/docview.js");
 const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
 /// Licencia propia y avisos de las bibliotecas incluidas: deben acompañar al .exe allá donde vaya.
 const LICENSE: &str = include_str!("../LICENSE");
 const THIRD_PARTY: &str = include_str!("../THIRD_PARTY_LICENSES.txt");
+
+// ───────────────────────── Idioma ─────────────────────────
+
+/// Idioma de los mensajes; lo fija la interfaz al arrancar (`set_lang`).
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+fn tr(es: &'static str, en: &'static str) -> &'static str {
+    if ENGLISH.load(Ordering::Relaxed) { en } else { es }
+}
 
 // ───────────────────────── Estado ─────────────────────────
 
@@ -131,7 +142,7 @@ impl App {
         }
     }
     fn config(&self) -> Result<Config, String> {
-        self.cfg.lock().unwrap().clone().ok_or_else(|| "Sesión no iniciada".to_string())
+        self.cfg.lock().unwrap().clone().ok_or_else(|| tr("Sesión no iniciada", "Session not started").to_string())
     }
 }
 
@@ -219,25 +230,25 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 
 fn move_path(from: &Path, to: &Path) -> Result<(), String> {
     if let Some(parent) = to.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("No se pudo crear {}: {e}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|e| format!("{} {}: {e}", tr("No se pudo crear", "Could not create"), parent.display()))?;
     }
     if fs::rename(from, to).is_ok() {
         return Ok(());
     }
     // Probablemente otra unidad: copiar y borrar.
     if from.is_dir() {
-        copy_dir(from, to).map_err(|e| format!("Error copiando carpeta: {e}"))?;
-        fs::remove_dir_all(from).map_err(|e| format!("Copiada, pero no se pudo borrar el original: {e}"))
+        copy_dir(from, to).map_err(|e| format!("{}: {e}", tr("Error copiando carpeta", "Error copying folder")))?;
+        fs::remove_dir_all(from).map_err(|e| format!("{}: {e}", tr("Copiada, pero no se pudo borrar el original", "Copied, but the original could not be deleted")))
     } else {
-        fs::copy(from, to).map_err(|e| format!("Error copiando: {e}"))?;
-        fs::remove_file(from).map_err(|e| format!("Copiado, pero no se pudo borrar el original: {e}"))
+        fs::copy(from, to).map_err(|e| format!("{}: {e}", tr("Error copiando", "Error copying")))?;
+        fs::remove_file(from).map_err(|e| format!("{}: {e}", tr("Copiado, pero no se pudo borrar el original", "Copied, but the original could not be deleted")))
     }
 }
 
 /// Restaura de la papelera los elementos que se enviaron desde esas rutas (el más reciente de cada una).
 fn restore_from_trash(paths: &[PathBuf]) -> Result<usize, String> {
     let mut all: Vec<Option<trash::TrashItem>> = trash::os_limited::list()
-        .map_err(|e| format!("No se pudo leer la papelera: {e}"))?
+        .map_err(|e| format!("{}: {e}", tr("No se pudo leer la papelera", "Could not read the Recycle Bin")))?
         .into_iter()
         .map(Some)
         .collect();
@@ -252,10 +263,10 @@ fn restore_from_trash(paths: &[PathBuf]) -> Result<usize, String> {
         }
     }
     if picks.is_empty() {
-        return Err("No se encontró el elemento en la papelera.".into());
+        return Err(tr("No se encontró el elemento en la papelera.", "The item was not found in the Recycle Bin.").into());
     }
     let n = picks.len();
-    trash::os_limited::restore_all(picks).map_err(|e| format!("No se pudo restaurar: {e}"))?;
+    trash::os_limited::restore_all(picks).map_err(|e| format!("{}: {e}", tr("No se pudo restaurar", "Could not restore")))?;
     Ok(n)
 }
 
@@ -446,6 +457,10 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let p = app.persist.lock().unwrap();
             Ok(json!({ "last": p.last, "keys": p.keys }))
         }
+        "set_lang" => {
+            ENGLISH.store(s(&a, "lang") != "es", Ordering::Relaxed);
+            Ok(json!({}))
+        }
         "about" => {
             let formats: serde_json::Map<String, Value> =
                 FORMATS.iter().map(|(k, e)| (k.to_string(), json!(e))).collect();
@@ -478,22 +493,22 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 keep_structure: a.get("keep_structure").and_then(Value::as_bool).unwrap_or(true),
             };
             if !Path::new(&cfg.source).is_dir() {
-                return Err("La carpeta a explorar no existe.".into());
+                return Err(tr("La carpeta a explorar no existe.", "The folder to review does not exist.").into());
             }
             if let Some(d) = &cfg.dest {
                 if same_path(d, &cfg.source) {
-                    return Err("La carpeta de destino no puede ser la misma que la explorada.".into());
+                    return Err(tr("La carpeta de destino no puede ser la misma que la explorada.", "The destination folder cannot be the folder being reviewed.").into());
                 }
-                fs::create_dir_all(d).map_err(|e| format!("No se pudo crear el destino: {e}"))?;
+                fs::create_dir_all(d).map_err(|e| format!("{}: {e}", tr("No se pudo crear el destino", "Could not create the destination")))?;
             }
             if let Some(t) = &cfg.trash {
                 if same_path(t, &cfg.source) {
-                    return Err("La carpeta de eliminación no puede ser la misma que la explorada.".into());
+                    return Err(tr("La carpeta de eliminación no puede ser la misma que la explorada.", "The discard folder cannot be the folder being reviewed.").into());
                 }
                 if cfg.dest.as_deref().is_some_and(|d| same_path(d, t)) {
-                    return Err("Destino y eliminación no pueden ser la misma carpeta.".into());
+                    return Err(tr("Destino y eliminación no pueden ser la misma carpeta.", "Destination and discard cannot be the same folder.").into());
                 }
-                fs::create_dir_all(t).map_err(|e| format!("No se pudo crear la carpeta de eliminación: {e}"))?;
+                fs::create_dir_all(t).map_err(|e| format!("{}: {e}", tr("No se pudo crear la carpeta de eliminación", "Could not create the discard folder")))?;
             }
             app.persist.lock().unwrap().last = Some(cfg.clone());
             app.save();
@@ -511,7 +526,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let dir = PathBuf::from(s(&a, "path"));
             let kept = app.persist.lock().unwrap().kept.get(&cfg.source).cloned().unwrap_or_default();
             let mut out = vec![];
-            for e in fs::read_dir(&dir).map_err(|e| format!("No se pudo leer la carpeta: {e}"))?.flatten() {
+            for e in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", tr("No se pudo leer la carpeta", "Could not read the folder")))?.flatten() {
                 let p = e.path();
                 let ps = p.to_string_lossy().to_string();
                 if cfg.dest.as_deref().is_some_and(|d| same_path(d, &ps))
@@ -550,7 +565,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let path = PathBuf::from(s(&a, "path"));
             let ps = path.to_string_lossy().to_string();
             if !path.exists() {
-                return Err("El elemento ya no existe.".into());
+                return Err(tr("El elemento ya no existe.", "The item no longer exists.").into());
             }
             match s(&a, "action").as_str() {
                 "keep" => {
@@ -558,12 +573,12 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                         let to = target_in(&cfg, &path, d);
                         move_path(&path, &to)?;
                         app.undo.lock().unwrap().push(Undo::Moved { from: path, to: to.clone() });
-                        Ok(json!({ "removed": true, "msg": format!("Conservado → {}", to.display()) }))
+                        Ok(json!({ "removed": true, "msg": format!("{} → {}", tr("Conservado", "Kept"), to.display()) }))
                     } else {
                         app.persist.lock().unwrap().kept.entry(cfg.source.clone()).or_default().insert(ps);
                         app.save();
                         app.undo.lock().unwrap().push(Undo::Kept { path });
-                        Ok(json!({ "removed": false, "msg": "Conservado (marcado como procesado)" }))
+                        Ok(json!({ "removed": false, "msg": tr("Conservado (marcado como procesado)", "Kept (marked as processed)") }))
                     }
                 }
                 "discard" => {
@@ -571,33 +586,33 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                         let to = target_in(&cfg, &path, t);
                         move_path(&path, &to)?;
                         app.undo.lock().unwrap().push(Undo::Moved { from: path, to: to.clone() });
-                        Ok(json!({ "removed": true, "msg": format!("Descartado → {}", to.display()) }))
+                        Ok(json!({ "removed": true, "msg": format!("{} → {}", tr("Descartado", "Discarded"), to.display()) }))
                     } else {
-                        trash::delete(&path).map_err(|e| format!("No se pudo enviar a la papelera: {e}"))?;
+                        trash::delete(&path).map_err(|e| format!("{}: {e}", tr("No se pudo enviar a la papelera", "Could not send to the Recycle Bin")))?;
                         app.undo.lock().unwrap().push(Undo::Trashed { from: path });
-                        Ok(json!({ "removed": true, "msg": "Enviado a la papelera" }))
+                        Ok(json!({ "removed": true, "msg": tr("Enviado a la papelera", "Sent to the Recycle Bin") }))
                     }
                 }
-                _ => Err("Acción desconocida".into()),
+                _ => Err(tr("Acción desconocida", "Unknown action").into()),
             }
         }
         "undo" => {
             let cfg = app.config()?;
-            let last = app.undo.lock().unwrap().pop().ok_or("No hay nada que deshacer.")?;
+            let last = app.undo.lock().unwrap().pop().ok_or(tr("No hay nada que deshacer.", "There is nothing to undo."))?;
             match last {
                 Undo::Moved { from, to } => {
                     let dest = unique_target(from.clone());
                     move_path(&to, &dest)?;
-                    Ok(json!({ "path": dest.to_string_lossy(), "msg": "Acción deshecha" }))
+                    Ok(json!({ "path": dest.to_string_lossy(), "msg": tr("Acción deshecha", "Action undone") }))
                 }
                 Undo::Kept { path } => {
                     app.persist.lock().unwrap().kept.entry(cfg.source).or_default().remove(&*path.to_string_lossy());
                     app.save();
-                    Ok(json!({ "path": path.to_string_lossy(), "msg": "Marca eliminada" }))
+                    Ok(json!({ "path": path.to_string_lossy(), "msg": tr("Marca eliminada", "Mark removed") }))
                 }
                 Undo::Trashed { from } => {
                     restore_from_trash(std::slice::from_ref(&from))?;
-                    Ok(json!({ "path": from.to_string_lossy(), "msg": "Restaurado desde la papelera" }))
+                    Ok(json!({ "path": from.to_string_lossy(), "msg": tr("Restaurado desde la papelera", "Restored from the Recycle Bin") }))
                 }
                 // Lotes: la interfaz vuelve a leer la carpeta actual (los elementos pueden estar en varias).
                 Undo::MovedMany(pairs) => {
@@ -609,13 +624,13 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                         }
                     }
                     if bad > 0 {
-                        return Err(format!("Se restauraron {ok} elementos; {bad} no se pudieron restaurar."));
+                        return Err(format!("{}: {ok}. {}: {bad}.", tr("Elementos restaurados", "Items restored"), tr("No se pudieron restaurar", "Could not be restored")));
                     }
-                    Ok(json!({ "path": "", "msg": format!("Acción deshecha ({ok} elementos)") }))
+                    Ok(json!({ "path": "", "msg": format!("{}: {ok}", tr("Acción deshecha. Elementos", "Action undone. Items")) }))
                 }
                 Undo::TrashedMany(paths) => {
                     let n = restore_from_trash(&paths)?;
-                    Ok(json!({ "path": "", "msg": format!("Restaurados {n} elementos desde la papelera") }))
+                    Ok(json!({ "path": "", "msg": format!("{}: {n}", tr("Restaurados desde la papelera", "Restored from the Recycle Bin")) }))
                 }
             }
         }
@@ -626,7 +641,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
         "reveal" => {
             let p = s(&a, "path");
             if !Path::new(&p).exists() {
-                return Err("El elemento ya no existe.".into());
+                return Err(tr("El elemento ya no existe.", "The item no longer exists.").into());
             }
             // `raw_arg`: Explorer no entiende el entrecomillado que `arg` aplica al argumento entero
             // (`"/select,C: b"`) y abría "Documentos" sin seleccionar nada.
@@ -641,7 +656,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let cfg = app.config()?;
             let dir = PathBuf::from(s(&a, "path"));
             if !dir.is_dir() {
-                return Err("La carpeta ya no existe.".into());
+                return Err(tr("La carpeta ya no existe.", "The folder no longer exists.").into());
             }
             let (_, mut tops) = scan_empty(&dir, &cfg);
             tops.sort();
@@ -651,7 +666,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let cfg = app.config()?;
             let dir = PathBuf::from(s(&a, "path"));
             if !dir.is_dir() {
-                return Err("La carpeta ya no existe.".into());
+                return Err(tr("La carpeta ya no existe.", "The folder no longer exists.").into());
             }
             let (scanned, groups) = find_duplicates(&dir, &cfg);
             let groups: Vec<Value> = groups
@@ -679,11 +694,11 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 .map(|v| v.iter().filter_map(Value::as_str).map(PathBuf::from).collect())
                 .unwrap_or_default();
             if paths.iter().any(|p| !within_source(&cfg, p)) {
-                return Err("Alguno de los elementos no está dentro de la carpeta explorada.".into());
+                return Err(tr("Alguno de los elementos no está dentro de la carpeta explorada.", "Some items are not inside the folder being reviewed.").into());
             }
             let paths: Vec<PathBuf> = paths.into_iter().filter(|p| p.exists()).collect();
             if paths.is_empty() {
-                return Err("Los elementos ya no existen.".into());
+                return Err(tr("Los elementos ya no existen.", "The items no longer exist.").into());
             }
             if let Some(t) = &cfg.trash {
                 let (mut done, mut failed) = (vec![], 0);
@@ -701,7 +716,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
                 Ok(json!({ "done": n, "failed": failed }))
             } else {
                 let n = paths.len();
-                trash::delete_all(&paths).map_err(|e| format!("No se pudo enviar a la papelera: {e}"))?;
+                trash::delete_all(&paths).map_err(|e| format!("{}: {e}", tr("No se pudo enviar a la papelera", "Could not send to the Recycle Bin")))?;
                 app.undo.lock().unwrap().push(Undo::TrashedMany(paths));
                 Ok(json!({ "done": n, "failed": 0 }))
             }
@@ -710,17 +725,17 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
         "copy_file" => {
             let p = s(&a, "path").replace('/', "\\");
             if !Path::new(&p).exists() {
-                return Err("El elemento ya no existe.".into());
+                return Err(tr("El elemento ya no existe.", "The item no longer exists.").into());
             }
             let _clip = clipboard_win::Clipboard::new_attempts(10)
-                .map_err(|e| format!("No se pudo abrir el portapapeles: {e}"))?;
+                .map_err(|e| format!("{}: {e}", tr("No se pudo abrir el portapapeles", "Could not open the clipboard")))?;
             clipboard_win::raw::set_file_list_with(&[p.as_str()], clipboard_win::options::DoClear)
-                .map_err(|e| format!("No se pudo copiar al portapapeles: {e}"))?;
+                .map_err(|e| format!("{}: {e}", tr("No se pudo copiar al portapapeles", "Could not copy to the clipboard")))?;
             Ok(json!({}))
         }
         "copy_text" => {
             clipboard_win::set_clipboard_string(&s(&a, "text"))
-                .map_err(|e| format!("No se pudo copiar al portapapeles: {e}"))?;
+                .map_err(|e| format!("{}: {e}", tr("No se pudo copiar al portapapeles", "Could not copy to the clipboard")))?;
             Ok(json!({}))
         }
         "read_text" => {
@@ -731,7 +746,7 @@ fn api(app: &App, cmd: &str, a: Value) -> Result<Value, String> {
             let truncated = f.metadata().map(|m| m.len() as usize > n).unwrap_or(false);
             Ok(json!({ "text": String::from_utf8_lossy(&buf), "truncated": truncated }))
         }
-        _ => Err(format!("Comando desconocido: {cmd}")),
+        _ => Err(format!("{}: {cmd}", tr("Comando desconocido", "Unknown command"))),
     }
 }
 
@@ -811,6 +826,9 @@ fn handle(app: &App, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     }
     if path == "/logo.png" {
         return text_resp(200, "image/png", LOGO_PNG.to_vec());
+    }
+    if path == "/i18n.js" {
+        return text_resp(200, "text/javascript; charset=utf-8", I18N_JS.as_bytes().to_vec());
     }
     if path == "/viewer3d.js" {
         return text_resp(200, "text/javascript; charset=utf-8", VIEWER_3D.as_bytes().to_vec());

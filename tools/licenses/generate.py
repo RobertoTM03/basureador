@@ -103,23 +103,23 @@ def npm_packages():
 
 def main() -> None:
     out = [
-        "AVISOS DE TERCEROS - Basureador",
+        "THIRD-PARTY NOTICES - Basureador",
         "",
-        "basureador.exe incluye los componentes siguientes, cada uno bajo su propia licencia.",
-        "Archivo generado con tools/licenses/generate.py.",
+        "basureador.exe includes the following components, each under its own license.",
+        "File generated with tools/licenses/generate.py.",
     ]
     missing = []
-    for title, items in (("BIBLIOTECAS DE JAVASCRIPT", npm_packages()), ("CRATES DE RUST", crates())):
+    for title, items in (("JAVASCRIPT LIBRARIES", npm_packages()), ("RUST CRATES", crates())):
         out += ["", "#" * 78, title, "#" * 78]
         for name, lic, repo, folder in items:
             texts = license_texts(folder)
             if not texts:
                 missing.append(f"{name} ({lic})")
-            out += ["", "=" * 78, name, f"Licencia: {lic}", repo, "=" * 78, ""]
+            out += ["", "=" * 78, name, f"License: {lic}", repo, "=" * 78, ""]
             if not texts and lic == "MIT":
-                note = "El paquete no incluye el archivo de licencia. Texto estándar MIT:"
-                texts = ["\n\n".join([note, f"Copyright (c) autores de {name.split()[0]}", MIT])]
-            out += texts or [f"El paquete no incluye el archivo de licencia; se distribuye bajo {lic}."]
+                note = "The package ships no license file. Standard MIT text:"
+                texts = ["\n\n".join([note, f"Copyright (c) the {name.split()[0]} authors", MIT])]
+            out += texts or [f"The package ships no license file; it is distributed under {lic}."]
     out += ["", "=" * 78, "Microsoft Edge WebView2 Loader", "=" * 78, "", WEBVIEW2]
     (ROOT / "THIRD_PARTY_LICENSES.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("Sin texto de licencia:", len(missing))

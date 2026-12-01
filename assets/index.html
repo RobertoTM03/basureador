@@ -215,13 +215,14 @@ body.dragY,body.dragY *{cursor:row-resize!important}
 .enterbtn:hover{background:var(--accent2)}
 .enterbtn:focus-visible{outline:1px solid var(--focus);outline-offset:2px}
 ::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-thumb{background:#4e4e4e66}::-webkit-scrollbar-thumb:hover{background:#646464b3}::-webkit-scrollbar-track{background:transparent}
+.titlebar #lang{margin-left:auto;font-size:12px;text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
 
 <!-- CONFIGURACIÓN -->
 <div id="setup">
-  <div class="titlebar"><img src="/logo.png" alt="">Basureador</div>
+  <div class="titlebar"><img src="/logo.png" alt="">Basureador<select id="lang" aria-label="Idioma / Language"></select></div>
   <div class="pagewrap"><div class="page">
     <div class="hero"><img src="/logo.png" alt=""><div>
       <h1>Nueva sesión de revisión</h1>
@@ -332,7 +333,9 @@ body.dragY,body.dragY *{cursor:row-resize!important}
 <div id="ctx"></div>
 <div id="toast"></div>
 
+<script src="/i18n.js"></script>
 <script>
+I18N.translatePage();
 const $ = s => document.querySelector(s);
 const api = async (cmd, args = {}) => {
   const r = await fetch('/api/' + cmd, { method: 'POST', body: JSON.stringify(args) });
@@ -343,7 +346,7 @@ const api = async (cmd, args = {}) => {
 const fileUrl = p => '/file?p=' + encodeURIComponent(p) + '&t=' + Date.now();
 const ICON = { dir: 'DIR', image: 'IMG', video: 'VID', audio: 'AUD', pdf: 'PDF', model: '3D', doc: 'DOC', sheet: 'XLS', text: 'TXT', other: 'ARC' };
 const fmtSize = n => { if (n < 1024) return n + ' B'; const u = ['KB','MB','GB','TB']; let i = -1; do { n /= 1024; i++; } while (n >= 1024 && i < 3); return n.toFixed(n < 10 ? 1 : 0) + ' ' + u[i]; };
-const fmtDate = s => s ? new Date(s * 1000).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const fmtDate = s => s ? new Date(s * 1000).toLocaleString(I18N.locale, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let toastT;
 function toast(msg, bad, ms) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', ms || (bad ? 4500 : 2200)); }
@@ -480,26 +483,26 @@ const bindOf = ev => {
   if (['Control', 'Alt', 'Shift', 'Meta', 'Dead'].includes(k)) return null;
   return (ev.ctrlKey ? 'Ctrl+' : '') + (ev.altKey ? 'Alt+' : '') + (ev.shiftKey && k.length > 1 ? 'Shift+' : '') + (k.length === 1 ? k.toLowerCase() : k);
 };
-const fmtBind = b => { const [, mods, rest] = b.match(/^((?:Ctrl\+|Alt\+|Shift\+)*)([\s\S]*)$/); return mods + (KN[rest] ?? (rest.length === 1 ? rest.toUpperCase() : rest)); };
+const fmtBind = b => { const [, mods, rest] = b.match(/^((?:Ctrl\+|Alt\+|Shift\+)*)([\s\S]*)$/); return mods + ((KN[rest] && tr(KN[rest])) ?? (rest.length === 1 ? rest.toUpperCase() : rest)); };
 const kt = a => keys[a].map(fmtBind).join(' / ');
-const keysText = a => keys[a].map(fmtBind).join('  /  ') || 'sin asignar';
+const keysText = a => keys[a].map(fmtBind).join('  /  ') || tr('sin asignar');
 const saveKeys = () => api('set_keys', { keys }).catch(() => {});
 function updateHints() {
   $('#bNo small').textContent = kt('discard');
   $('#bYes small').textContent = kt('keep');
-  const tip = (sel, text, a) => { const el = $(sel); if (el) el.title = kt(a) ? `${text} (${kt(a)})` : text; };
+  const tip = (sel, text, a) => { const el = $(sel); if (el) el.title = kt(a) ? `${tr(text)} (${kt(a)})` : tr(text); };
   tip('#bSkip', 'Saltar', 'skip'); tip('#bOpen', 'Abrir con el programa predeterminado', 'open');
   tip('#upBtn', 'Carpeta superior', 'up'); tip('#undoBtn', 'Deshacer la última acción', 'undo');
   tip('#cfgBtn', 'Configuración', 'settings'); tip('#sort', 'Orden', 'sort'); tip('#filter', 'Filtro', 'filter');
-  document.querySelectorAll('[data-about]').forEach(el => el.title = kt('about') ? `Información (${kt('about')})` : 'Información');
+  document.querySelectorAll('[data-about]').forEach(el => el.title = kt('about') ? `${tr('Información')} (${kt('about')})` : tr('Información'));
 }
 function renderKeys() {
   let html = '', grp = '';
   for (const a of ACTION_LIST) {
-    if (a.group !== grp) { grp = a.group; html += `<div class="keygrp">${grp}</div>`; }
-    html += `<div class="keyrow"><span>${a.label}</span><div>
-      ${keys[a.id].map((b, i) => `<span class="chip">${esc(fmtBind(b))}<button data-rm="${a.id}:${i}" title="Quitar" aria-label="Quitar">×</button></span>`).join('')}
-      <button class="btn sm${capturing === a.id ? ' cap' : ''}" data-add="${a.id}">${capturing === a.id ? 'Pulsa una tecla... (Esc cancela)' : 'Añadir'}</button></div></div>`;
+    if (a.group !== grp) { grp = a.group; html += `<div class="keygrp">${tr(grp)}</div>`; }
+    html += `<div class="keyrow"><span>${tr(a.label)}</span><div>
+      ${keys[a.id].map((b, i) => `<span class="chip">${esc(fmtBind(b))}<button data-rm="${a.id}:${i}" title="${tr('Quitar')}" aria-label="${tr('Quitar')}">×</button></span>`).join('')}
+      <button class="btn sm${capturing === a.id ? ' cap' : ''}" data-add="${a.id}">${capturing === a.id ? tr('Pulsa una tecla... (Esc cancela)') : tr('Añadir')}</button></div></div>`;
   }
   $('#keysCfg').innerHTML = html;
   $('#keysCfg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const [a, i] = b.dataset.rm.split(':'); keys[a].splice(+i, 1); saveKeys(); renderKeys(); updateHints(); });
@@ -512,7 +515,7 @@ function captureKey(ev) {
   const b = bindOf(ev); if (!b) return;
   const act = capturing; capturing = null;
   const prev = ACTION_LIST.find(a => a.id !== act && keys[a.id].includes(b));
-  $('#keysErr').textContent = prev ? `«${fmtBind(b)}» estaba asignada a «${prev.label}»; ahora es de «${ACTION_LIST.find(a => a.id === act).label}».` : '';
+  $('#keysErr').textContent = prev ? tr('«{key}» estaba asignada a «{from}»; ahora es de «{to}».', { key: fmtBind(b), from: tr(prev.label), to: tr(ACTION_LIST.find(a => a.id === act).label) }) : '';
   for (const a in keys) keys[a] = keys[a].filter(x => x !== b);
   keys[act].push(b); saveKeys(); renderKeys(); updateHints();
 }
@@ -530,24 +533,24 @@ const KIND_INFO = {
 };
 async function showAbout() {
   const r = await api('about');
-  $('#abVer').textContent = 'versión ' + r.version;
+  $('#abVer').textContent = tr('versión {v}', { v: r.version });
   const fm = Object.entries(KIND_INFO).map(([k, [n, d]]) =>
-    `<b>${n}</b><div class="chips">${(r.formats[k] || []).map(x => `<span>.${x}</span>`).join('')}<p class="d">${d}</p></div>`).join('');
+    `<b>${tr(n)}</b><div class="chips">${(r.formats[k] || []).map(x => `<span>.${x}</span>`).join('')}<p class="d">${tr(d)}</p></div>`).join('');
   const row = (l, t) => `<span>${l}</span><span><kbd>${esc(t)}</kbd></span>`;
-  const kb = ACTION_DEFS.map(([g, list]) => `<div class="kbg">${g}</div><div class="kb">${list.map(([id, label]) => row(label, keysText(id))).join('')}</div>`).join('')
-    + `<div class="kbg">General</div><div class="kb">${row('Cerrar diálogos / cancelar', 'Esc')}</div>`;
+  const kb = ACTION_DEFS.map(([g, list]) => `<div class="kbg">${tr(g)}</div><div class="kb">${list.map(([id, label]) => row(tr(label), keysText(id))).join('')}</div>`).join('')
+    + `<div class="kbg">General</div><div class="kb">${row(tr('Cerrar diálogos / cancelar'), 'Esc')}</div>`;
   $('#abBody').innerHTML = `
-    <h3>Qué hace</h3>
-    <p>Recorre una carpeta elemento a elemento para que decidas qué conservar y qué descartar. Conservar mueve al destino (o marca como procesado si no hay destino). Descartar mueve a la carpeta de eliminación (o a la papelera si no hay).</p>
-    <h3>Formatos con previsualización</h3><div class="fmt">${fm}</div>
-    <p class="d">Cualquier otro tipo de archivo se puede revisar igualmente: se muestra su ficha y puedes abrirlo con su programa predeterminado.</p>
-    <h3>Atajos de teclado</h3>${kb}
-    <p class="d">Todo se puede hacer con el teclado. Puedes cambiar cualquier atajo en la pantalla de configuración, sección «Atajos de teclado».</p>
-    <h3>Datos</h3>
-    <p class="d">Marcas de procesado y última configuración: ${esc(r.state_file)}</p>
-    <h3>Licencias</h3>
-    <p class="d">Basureador se distribuye bajo licencia MIT e incluye bibliotecas de terceros, cada una con la suya.</p>
-    <button class="btn" id="abLic">Ver licencias y avisos de terceros</button>`;
+    <h3>${tr('Qué hace')}</h3>
+    <p>${tr('Recorre una carpeta elemento a elemento para que decidas qué conservar y qué descartar. Conservar mueve al destino (o marca como procesado si no hay destino). Descartar mueve a la carpeta de eliminación (o a la papelera si no hay).')}</p>
+    <h3>${tr('Formatos con previsualización')}</h3><div class="fmt">${fm}</div>
+    <p class="d">${tr('Cualquier otro tipo de archivo se puede revisar igualmente: se muestra su ficha y puedes abrirlo con su programa predeterminado.')}</p>
+    <h3>${tr('Atajos de teclado')}</h3>${kb}
+    <p class="d">${tr('Todo se puede hacer con el teclado. Puedes cambiar cualquier atajo en la pantalla de configuración, sección «Atajos de teclado».')}</p>
+    <h3>${tr('Datos')}</h3>
+    <p class="d">${tr('Marcas de procesado y última configuración: {path}', { path: esc(r.state_file) })}</p>
+    <h3>${tr('Licencias')}</h3>
+    <p class="d">${tr('Basureador se distribuye bajo licencia MIT e incluye bibliotecas de terceros, cada una con la suya.')}</p>
+    <button class="btn" id="abLic">${tr('Ver licencias y avisos de terceros')}</button>`;
   $('#abLic').onclick = async ev => {
     const btn = ev.currentTarget;
     btn.disabled = true;
@@ -557,7 +560,7 @@ async function showAbout() {
       const pre = document.createElement('pre');
       pre.textContent = await res.text();
       btn.replaceWith(pre);
-    } catch { btn.disabled = false; toast('No se pudieron cargar las licencias', true); }
+    } catch { btn.disabled = false; toast(tr('No se pudieron cargar las licencias'), true); }
   };
   $('#about').classList.remove('hidden');
 }
@@ -571,7 +574,7 @@ const cfg = { source: '', dest: '', trash: '' };
 function renderSetup() {
   for (const k of ['source', 'dest', 'trash']) {
     const el = $('#p-' + k);
-    el.textContent = cfg[k] || (k === 'source' ? 'Sin seleccionar' : k === 'dest' ? 'Ninguna' : 'Ninguna');
+    el.textContent = cfg[k] || tr(k === 'source' ? 'Sin seleccionar' : 'Ninguna');
     el.classList.toggle('empty', !cfg[k]);
     el.title = cfg[k];
   }
@@ -581,14 +584,14 @@ function renderSetup() {
 document.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
   const k = b.dataset.pick;
   const titles = { source: 'Carpeta a explorar', dest: 'Carpeta de destino', trash: 'Carpeta de eliminación' };
-  const r = await api('pick_folder', { title: titles[k], start: cfg[k] });
+  const r = await api('pick_folder', { title: tr(titles[k]), start: cfg[k] });
   if (r.path) { cfg[k] = r.path; renderSetup(); }
 });
 document.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => { cfg[b.dataset.clear] = ''; renderSetup(); });
 $('#reset').onclick = async () => {
   if (!cfg.source) return;
   const r = await api('reset_marks', { source: cfg.source });
-  toast(r.count ? `Listo: ${r.count} elemento${r.count === 1 ? '' : 's'} vuelven a aparecer como pendientes` : 'No había nada marcado en esa carpeta');
+  toast(!r.count ? tr('No había nada marcado en esa carpeta') : r.count === 1 ? tr('Listo: 1 elemento vuelve a aparecer como pendiente') : tr('Listo: {n} elementos vuelven a aparecer como pendientes', { n: r.count }));
 };
 $('#go').onclick = async () => {
   $('#setupErr').textContent = '';
@@ -653,7 +656,7 @@ $('#upBtn').onclick = goUp;
 function render() { renderList(); renderStage(); renderStats(); }
 function renderStats() {
   const pend = state.entries.filter(e => !e.kept).length;
-  $('#stats').textContent = `${pend} pendientes · ${state.entries.length - pend} marcados`;
+  $('#stats').textContent = tr('{n} pendientes · {m} marcados', { n: pend, m: state.entries.length - pend });
 }
 
 function renderList(follow = true) {
@@ -661,8 +664,8 @@ function renderList(follow = true) {
   const l = viewList();
   $('#list').innerHTML = l.map(e => `<div class="it${e.path === state.cur ? ' cur' : ''}${e.kept ? ' done' : ''}" data-p="${esc(e.path)}">
     <span class="ic">${ICON[e.kind]}</span><span class="nm" title="${esc(e.name)}">${esc(e.name)}</span>
-    <span class="sz">${e.kept ? 'listo' : e.is_dir ? e.count + ' el.' : fmtSize(e.size)}</span></div>`).join('')
-    || '<div style="padding:16px;color:var(--dim)">Nada que mostrar con este filtro.</div>';
+    <span class="sz">${e.kept ? tr('listo') : e.is_dir ? tr('{n} el.', { n: e.count }) : fmtSize(e.size)}</span></div>`).join('')
+    || '<div style="padding:16px;color:var(--dim)">' + tr('Nada que mostrar con este filtro.') + '</div>';
   $('#list').querySelectorAll('.it').forEach(el => {
     el.onclick = () => select(el.dataset.p);
     el.ondblclick = () => { const x = state.entries.find(y => y.path === el.dataset.p); if (x && x.is_dir && x.count > 0) go(x.path); };
@@ -676,14 +679,14 @@ function select(path) { if (state.busy) return; releasePreview(); state.cur = pa
 let disposeModel = null;
 function releasePreview() { if (disposeModel) { try { disposeModel(); } catch {} disposeModel = null; } $('#view').innerHTML = ''; }
 let v3dP;
-const loadViewer3D = () => v3dP ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/viewer3d.js'; sc.onload = ok; sc.onerror = () => { v3dP = null; no(new Error('visor 3D')); }; document.head.append(sc); });
+const loadViewer3D = () => v3dP ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/viewer3d.js'; sc.onload = ok; sc.onerror = () => { v3dP = null; no(new Error(tr('visor 3D'))); }; document.head.append(sc); });
 let docP;
-const loadDocView = () => docP ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/docview.js'; sc.onload = ok; sc.onerror = () => { docP = null; no(new Error('visor de documentos')); }; document.head.append(sc); });
+const loadDocView = () => docP ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/docview.js'; sc.onload = ok; sc.onerror = () => { docP = null; no(new Error(tr('visor de documentos'))); }; document.head.append(sc); });
 
 function renderInfo(e) {
   const idx = viewList().findIndex(x => x.path === e.path) + 1;
-  $('#info').innerHTML = `<b title="${esc(e.path)}">${esc(e.name)}</b><span>${e.is_dir ? e.count + ' elementos' : fmtSize(e.size)}</span>
-    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="rev">Mostrar en el Explorador</button><span>${idx} / ${viewList().length}</span>`;
+  $('#info').innerHTML = `<b title="${esc(e.path)}">${esc(e.name)}</b><span>${e.is_dir ? tr('{n} elementos', { n: e.count }) : fmtSize(e.size)}</span>
+    <span>${fmtDate(e.modified)}</span><span class="sp"></span><button class="link" id="rev">${tr('Mostrar en el Explorador')}</button><span>${idx} / ${viewList().length}</span>`;
   $('#rev').onclick = revealCur;
   $('#bYes').disabled = e.is_dir && e.count === 0;
 }
@@ -694,10 +697,10 @@ function renderStage() {
   ['#bYes', '#bNo', '#bOpen', '#bSkip'].forEach(s => $(s).disabled = !has);
   if (!has) {
     const here = state.entries.length;
-    v.innerHTML = `<div class="big"><div class="em">${here ? 'LISTO' : 'VACÍA'}</div>
-      <h2>${here ? 'Todo revisado en esta carpeta' : 'Esta carpeta no tiene elementos'}</h2>
-      <p>${state.dir === state.root ? 'Has terminado con la carpeta principal.' : 'Puedes volver a la carpeta superior.'}</p>
-      ${state.dir !== state.root ? '<button class="btn prim" id="upBig">Volver a la carpeta superior</button>' : ''}</div>`;
+    v.innerHTML = `<div class="big"><div class="em">${tr(here ? 'LISTO' : 'VACÍA')}</div>
+      <h2>${tr(here ? 'Todo revisado en esta carpeta' : 'Esta carpeta no tiene elementos')}</h2>
+      <p>${tr(state.dir === state.root ? 'Has terminado con la carpeta principal.' : 'Puedes volver a la carpeta superior.')}</p>
+      ${state.dir !== state.root ? `<button class="btn prim" id="upBig">${tr('Volver a la carpeta superior')}</button>` : ''}</div>`;
     const u = $('#upBig'); if (u) u.onclick = goUp;
     info.innerHTML = ''; return;
   }
@@ -706,45 +709,45 @@ function renderStage() {
   if (e.is_dir) {
     const empty = e.count === 0;
     v.innerHTML = `<div class="big"><div class="em">DIR</div><h2>${esc(e.name)}</h2>
-      <p>${empty ? 'Carpeta vacía. Puedes descartarla.' : e.count + ' elementos dentro. Conservar/Descartar afecta a la carpeta completa.'}</p>
-      ${empty ? '' : '<button class="enterbtn" id="enter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z"/></svg>Abrir carpeta</button>'}</div>`;
+      <p>${empty ? tr('Carpeta vacía. Puedes descartarla.') : tr('{n} elementos dentro. Conservar/Descartar afecta a la carpeta completa.', { n: e.count })}</p>
+      ${empty ? '' : '<button class="enterbtn" id="enter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z"/></svg>' + tr('Abrir carpeta') + '</button>'}</div>`;
     const en = $('#enter'); if (en) en.onclick = () => go(e.path);
     return;
   }
   const url = fileUrl(e.path);
   const fallback = msg => { v.innerHTML = `<div class="big"><div class="em">${ICON[e.kind]}</div><h2>${esc(e.name)}</h2>
-      <p>${msg}</p><button class="btn prim" id="openBig">Abrir con el programa predeterminado</button></div>`; $('#openBig').onclick = openCur; };
+      <p>${msg}</p><button class="btn prim" id="openBig">${tr('Abrir con el programa predeterminado')}</button></div>`; $('#openBig').onclick = openCur; };
   if (e.kind === 'image') {
-    const im = new Image(); im.onerror = () => fallback('No se pudo previsualizar esta imagen.'); im.src = url; v.append(im);
+    const im = new Image(); im.onerror = () => fallback(tr('No se pudo previsualizar esta imagen.')); im.src = url; v.append(im);
   } else if (e.kind === 'video' || e.kind === 'audio') {
     const m = document.createElement(e.kind); m.controls = true; m.autoplay = true;
     try { m.volume = parseFloat(localStorage.vol ?? '1'); } catch {}
     m.onvolumechange = () => { try { localStorage.vol = m.volume; } catch {} };
-    m.onerror = () => fallback('El visor integrado no puede reproducir este formato/códec.');
+    m.onerror = () => fallback(tr('El visor integrado no puede reproducir este formato/códec.'));
     m.src = url; v.append(m);
   } else if (e.kind === 'pdf') {
     const f = document.createElement('iframe'); f.src = url + '#toolbar=1'; v.append(f);
   } else if (e.kind === 'model') {
     const dirOf = e.path.replace(/[\\/][^\\/]+$/, ''), sep = e.path.includes('\\') ? '\\' : '/';
     const box = document.createElement('div'); box.style.cssText = 'width:100%;height:100%;position:relative'; v.append(box);
-    const msg = document.createElement('div'); msg.style.cssText = 'position:absolute;left:10px;bottom:8px;color:var(--dim);font-size:12px;pointer-events:none'; msg.textContent = 'Cargando modelo... (arrastra para rotar, rueda para zoom, clic derecho para mover)'; box.append(msg);
+    const msg = document.createElement('div'); msg.style.cssText = 'position:absolute;left:10px;bottom:8px;color:var(--dim);font-size:12px;pointer-events:none'; msg.textContent = tr('Cargando modelo... (arrastra para rotar, rueda para zoom, clic derecho para mover)'); box.append(msg);
     const path = e.path;
     loadViewer3D().then(() => Viewer3D.mount(box, url, e.name.split('.').pop().toLowerCase(), n => fileUrl(dirOf + sep + n.replace(/\//g, sep))))
-      .then(h => { if (state.cur !== path || !box.isConnected) h.dispose(); else { disposeModel = h.dispose; msg.textContent = 'Arrastra para rotar, rueda para zoom, clic derecho para mover'; } })
-      .catch(err => { if (state.cur === path) fallback('No se pudo mostrar el modelo 3D: ' + esc(err.message || String(err))); });
+      .then(h => { if (state.cur !== path || !box.isConnected) h.dispose(); else { disposeModel = h.dispose; msg.textContent = tr('Arrastra para rotar, rueda para zoom, clic derecho para mover'); } })
+      .catch(err => { if (state.cur === path) fallback(tr('No se pudo mostrar el modelo 3D: {error}', { error: esc(tr(err.message || String(err))) })); });
   } else if (e.kind === 'doc' || e.kind === 'sheet') {
-    if (e.size > 150 * 1024 * 1024) return fallback('El archivo es demasiado grande para previsualizarlo aquí.');
-    const path = e.path, ld = document.createElement('p'); ld.className = 'od-note'; ld.textContent = 'Cargando documento...'; v.append(ld);
+    if (e.size > 150 * 1024 * 1024) return fallback(tr('El archivo es demasiado grande para previsualizarlo aquí.'));
+    const path = e.path, ld = document.createElement('p'); ld.className = 'od-note'; ld.textContent = tr('Cargando documento...'); v.append(ld);
     loadDocView().then(() => DocView.mount(v, url, e.name.split('.').pop().toLowerCase(), () => state.cur === path))
       .then(h => { ld.remove(); if (state.cur !== path || !v.isConnected) h.dispose(); else disposeModel = h.dispose; })
-      .catch(err => { if (state.cur === path) fallback('No se pudo mostrar este documento: ' + esc(err.message || String(err))); });
+      .catch(err => { if (state.cur === path) fallback(tr('No se pudo mostrar este documento: {error}', { error: esc(err.message || String(err)) })); });
   } else if (e.kind === 'text') {
     api('read_text', { path: e.path }).then(r => {
       if (state.cur !== e.path) return;
-      v.innerHTML = '<pre></pre>'; v.firstChild.textContent = r.text + (r.truncated ? '\n\n… (archivo recortado)' : '');
+      v.innerHTML = '<pre></pre>'; v.firstChild.textContent = r.text + (r.truncated ? '\n\n' + tr('… (archivo recortado)') : '');
     }).catch(err => fallback(esc(err.message)));
   } else {
-    fallback('Sin previsualización para este tipo de archivo.');
+    fallback(tr('Sin previsualización para este tipo de archivo.'));
   }
 }
 
@@ -759,10 +762,10 @@ function nextPath(fromPath) {
 async function decide(action) {
   const e = curEntry(); if (!e || state.busy) return;
   if (action === 'keep' && e.is_dir && e.count === 0) return;
-  if (action === 'discard' && e.is_dir && e.count > 0 && !confirm(`«${e.name}» contiene ${e.count} elementos. ¿Descartar la carpeta completa?`)) return;
+  if (action === 'discard' && e.is_dir && e.count > 0 && !confirm(tr('«{name}» contiene {n} elementos. ¿Descartar la carpeta completa?', { name: e.name, n: e.count }))) return;
   state.busy = true; state.gen++;
   releasePreview(); await sleep(120); // soltar el archivo antes de moverlo
-  showBusy(action === 'discard' && !cfg.trash ? 'Enviando a la papelera...' : 'Moviendo...');
+  showBusy(tr(action === 'discard' && !cfg.trash ? 'Enviando a la papelera...' : 'Moviendo...'));
   let ok = false;
   try {
     const r = await api('decide', { path: e.path, action });
@@ -780,7 +783,7 @@ async function decide(action) {
 async function undo() {
   if (state.busy) return;
   state.busy = true; state.gen++;
-  showBusy('Deshaciendo...');
+  showBusy(tr('Deshaciendo...'));
   try {
     const r = await api('undo');
     const dir = r.path ? r.path.replace(/[\\/][^\\/]+$/, '') : state.dir; // lote: sin ruta concreta, se recarga la carpeta actual
@@ -840,11 +843,11 @@ async function dirGone(dir) {
     try {
       await api('list', { path: d });
       releasePreview();
-      toast(`La carpeta «${dir.split(/[\\/]/).pop()}» ya no existe: se vuelve a «${d.split(/[\\/]/).filter(Boolean).pop() || d}»`, true, 5000);
+      toast(tr('La carpeta «{name}» ya no existe: se vuelve a «{back}»', { name: dir.split(/[\\/]/).pop(), back: d.split(/[\\/]/).filter(Boolean).pop() || d }), true, 5000);
       await loadDir(d); return;
     } catch {}
   }
-  toast('La carpeta explorada ya no existe', true, 5000);
+  toast(tr('La carpeta explorada ya no existe'), true, 5000);
   showSetup();
 }
 
@@ -876,10 +879,10 @@ function applyListing(next) {
   }
   if (Date.now() < quietUntil) return;
   const parts = [];
-  if (removed.length) parts.push(`${removed.length} eliminado${removed.length > 1 ? 's' : ''}`);
-  if (added.length) parts.push(`${added.length} nuevo${added.length > 1 ? 's' : ''}`);
-  if (parts.length) toast(`Lista actualizada (cambios fuera de la aplicación): ${parts.join(', ')}`, false, 3800);
-  else if (curChanged) toast('El elemento actual ha cambiado fuera de la aplicación', false, 3000);
+  if (removed.length) parts.push(removed.length > 1 ? tr('{n} eliminados', { n: removed.length }) : tr('1 eliminado'));
+  if (added.length) parts.push(added.length > 1 ? tr('{n} nuevos', { n: added.length }) : tr('1 nuevo'));
+  if (parts.length) toast(tr('Lista actualizada (cambios fuera de la aplicación): {changes}', { changes: parts.join(', ') }), false, 3800);
+  else if (curChanged) toast(tr('El elemento actual ha cambiado fuera de la aplicación'), false, 3000);
 }
 
 $('#bYes').onclick = () => decide('keep');
@@ -892,29 +895,29 @@ function refilter() { const v = viewList(); if (!v.some(x => x.path === state.cu
 ['#sort', '#filter', '#hideDone'].forEach(sel => $(sel).onchange = () => { refilter(); $(sel).blur(); });
 
 function movePos(d) { const a = viewList(), i = a.findIndex(x => x.path === state.cur), n = a[i + d]; if (n) select(n.path); }
-function enterCur() { const e = curEntry(); if (e && e.is_dir) { if (e.count > 0) go(e.path); else toast('La carpeta está vacía', true); } }
+function enterCur() { const e = curEntry(); if (e && e.is_dir) { if (e.count > 0) go(e.path); else toast(tr('La carpeta está vacía'), true); } }
 function revealCur() { const e = curEntry(); if (e) api('reveal', { path: e.path }).catch(x => toast(x.message, true)); }
 // Copiar al portapapeles. 'auto': el texto seleccionado si lo hay; una imagen como imagen (PNG, para pegarla
 // en Paint, Word, chats...); el resto como archivo. 'file': siempre el archivo. 'path': la ruta como texto.
 async function copyImage() {
   const im = $('#view img');
-  if (!im || !im.complete || !im.naturalWidth) throw new Error('imagen no cargada');
+  if (!im || !im.complete || !im.naturalWidth) throw new Error(tr('imagen no cargada'));
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
   c.getContext('2d').drawImage(im, 0, 0);
-  const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('sin datos')), 'image/png'));
+  const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error(tr('sin datos'))), 'image/png'));
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
 }
 async function copyCur(mode) {
   try {
     const sel = mode === 'auto' ? String(getSelection()) : '';
-    if (sel) { await api('copy_text', { text: sel }); toast('Texto copiado'); return; }
+    if (sel) { await api('copy_text', { text: sel }); toast(tr('Texto copiado')); return; }
     const e = curEntry(); if (!e) return;
-    if (mode === 'path') { await api('copy_text', { text: e.path }); toast('Ruta copiada'); return; }
+    if (mode === 'path') { await api('copy_text', { text: e.path }); toast(tr('Ruta copiada')); return; }
     if (mode === 'auto' && e.kind === 'image') {
-      try { await copyImage(); toast('Imagen copiada'); return; } catch {}
+      try { await copyImage(); toast(tr('Imagen copiada')); return; } catch {}
     }
     await api('copy_file', { path: e.path });
-    toast(e.is_dir ? 'Carpeta copiada: pégala en el Explorador' : 'Archivo copiado: pégalo en el Explorador o en otra aplicación');
+    toast(tr(e.is_dir ? 'Carpeta copiada: pégala en el Explorador' : 'Archivo copiado: pégalo en el Explorador o en otra aplicación'));
   } catch (err) { toast(err.message, true); }
 }
 /* Menú contextual de la previsualización (clic derecho). En los modelos 3D el clic derecho mueve la cámara. */
@@ -942,7 +945,7 @@ function showCtx(x, y, items) {
   for (const it of items) {
     if (!it) { ctxEl.append(document.createElement('hr')); continue; }
     const b = document.createElement('button');
-    b.innerHTML = `<span>${esc(it[0])}</span><kbd>${esc((keys[it[1]] || []).map(fmtBind)[0] || '')}</kbd>`;
+    b.innerHTML = `<span>${esc(tr(it[0]))}</span><kbd>${esc((keys[it[1]] || []).map(fmtBind)[0] || '')}</kbd>`;
     b.onclick = () => { closeCtx(); it[2](); };
     ctxEl.append(b);
   }
@@ -975,18 +978,20 @@ function openDlg(title, sub, body, foot) {
 let toolDir = ''; // carpeta sobre la que actúa la herramienta abierta
 const relPath = p => p.slice(toolDir.length).replace(/^[\\/]+/, '') || p;
 const folderName = () => toolDir.split(/[\\/]/).filter(Boolean).pop() || toolDir;
-const whereGo = () => cfg.trash ? 'se moverán a la carpeta de eliminación' : 'se enviarán a la papelera de reciclaje';
+const whereGo = () => tr(cfg.trash ? 'se moverán a la carpeta de eliminación' : 'se enviarán a la papelera de reciclaje');
 const imgRe = /\.(jpe?g|png|gif|webp|bmp|avif|jfif)$/i;
 
 // Descarta una lista de rutas de golpe (igual que «descartar») y recarga la carpeta.
 async function discardMany(paths, what) {
   closeDlg();
   state.busy = true; state.gen++; releasePreview();
-  showBusy(`Descartando ${what}...`);
+  const dirs = what === 'carpetas';
+  showBusy(tr(dirs ? 'Descartando carpetas...' : 'Descartando duplicados...'));
   try {
     const r = await api('discard_many', { paths });
     quiet();
-    toast(`${r.done} ${what} ${what === 'carpetas' ? 'descartadas' : 'descartados'}${r.failed ? `; ${r.failed} no se pudieron mover` : ''}. Ctrl+Z lo deshace.`, !!r.failed, 5000);
+    toast([tr(dirs ? 'Carpetas descartadas: {n}.' : 'Duplicados descartados: {n}.', { n: r.done }),
+      r.failed ? tr('No se pudieron mover: {n}.', { n: r.failed }) : '', tr('Ctrl+Z lo deshace.')].filter(Boolean).join(' '), !!r.failed, 5000);
   } catch (err) { toast(err.message, true); }
   hideBusy(); state.busy = false;
   try { await loadDir(state.dir, state.cur); } catch { render(); }
@@ -1002,17 +1007,17 @@ async function runTool(msg, cmd, dir) {
 }
 
 async function toolEmptyDirs(dir) {
-  const r = await runTool('Buscando carpetas vacías...', 'find_empty_dirs', dir);
+  const r = await runTool(tr('Buscando carpetas vacías...'), 'find_empty_dirs', dir);
   if (!r) return;
-  if (!r.dirs.length) { toast(`No hay carpetas vacías dentro de «${folderName()}»`); return; }
+  if (!r.dirs.length) { toast(tr('No hay carpetas vacías dentro de «{name}»', { name: folderName() })); return; }
   const rows = r.dirs.map((d, i) => `<label class="row"><input type="checkbox" data-i="${i}" checked><span class="nm" title="${esc(d)}">${esc(relPath(d))}</span></label>`).join('');
-  openDlg('Descartar carpetas vacías', `dentro de «${folderName()}»`,
-    `<p class="note">Se consideran vacías las carpetas sin archivos (aunque tengan otras carpetas vacías dentro, o solo desktop.ini / thumbs.db). Al confirmar ${whereGo()}.</p>${rows}`,
-    `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">Cancelar</button><button class="btn prim" id="dlgOk"></button>`);
+  openDlg(tr('Descartar carpetas vacías'), tr('dentro de «{name}»', { name: folderName() }),
+    `<p class="note">${tr('Se consideran vacías las carpetas sin archivos (aunque tengan otras carpetas vacías dentro, o solo desktop.ini / thumbs.db). Al confirmar {where}.', { where: whereGo() })}</p>${rows}`,
+    `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">${tr('Cancelar')}</button><button class="btn prim" id="dlgOk"></button>`);
   const upd = () => {
     const n = dlg.querySelectorAll('input:checked').length;
-    $('#dlgSum').textContent = `${n} de ${r.dirs.length} seleccionadas`;
-    $('#dlgOk').textContent = `Descartar ${n} carpeta${n === 1 ? '' : 's'}`; $('#dlgOk').disabled = !n;
+    $('#dlgSum').textContent = tr('{n} de {total} seleccionadas', { n, total: r.dirs.length });
+    $('#dlgOk').textContent = n === 1 ? tr('Descartar 1 carpeta') : tr('Descartar {n} carpetas', { n }); $('#dlgOk').disabled = !n;
   };
   dlg.querySelectorAll('input').forEach(i => i.onchange = upd); upd();
   $('#dlgNo').onclick = closeDlg;
@@ -1020,37 +1025,37 @@ async function toolEmptyDirs(dir) {
 }
 
 async function toolDuplicates(dir) {
-  const r = await runTool('Buscando duplicados (se compara el contenido)...', 'find_duplicates', dir);
+  const r = await runTool(tr('Buscando duplicados (se compara el contenido)...'), 'find_duplicates', dir);
   if (!r) return;
-  if (!r.groups.length) { toast(`No hay duplicados en «${folderName()}» (${r.scanned} archivos revisados)`); return; }
+  if (!r.groups.length) { toast(tr('No hay duplicados en «{name}» ({n} archivos revisados)', { name: folderName(), n: r.scanned })); return; }
   const keep = r.groups.map(() => 0); // índice del archivo que se conserva en cada grupo
   const draw = () => {
-    $('#dlgBody').innerHTML = `<p class="note">«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se descartan los demás. Al confirmar ${whereGo()}.</p>` +
-      r.groups.map((g, gi) => `<div class="grp"><div class="gh">${g.files.length} archivos iguales · ${fmtSize(g.size)} cada uno · se liberan ${fmtSize(g.size * (g.files.length - 1))}</div>` +
+    $('#dlgBody').innerHTML = `<p class="note">${tr('«X es duplicado de Y» significa que X y Y tienen exactamente el mismo contenido. En cada grupo se conserva el elegido (por defecto, el que no parece una copia y es más antiguo) y se descartan los demás. Al confirmar {where}.', { where: whereGo() })}</p>` +
+      r.groups.map((g, gi) => `<div class="grp"><div class="gh">${tr('{n} archivos iguales · {size} cada uno · se liberan {freed}', { n: g.files.length, size: fmtSize(g.size), freed: fmtSize(g.size * (g.files.length - 1)) })}</div>` +
         g.files.map((f, fi) => {
           const k = keep[gi] === fi;
           return `<label class="row ${k ? 'keep' : 'del'}"><input type="radio" name="g${gi}" data-g="${gi}" data-f="${fi}" ${k ? 'checked' : ''}>
             ${imgRe.test(f.name) ? `<img loading="lazy" src="${fileUrl(f.path)}" alt="">` : ''}
             <span class="tx"><b title="${esc(f.name)}">${esc(f.name)}</b><small title="${esc(f.path)}">${esc(relPath(f.path))} · ${fmtDate(f.modified)}</small>
-            ${k ? '' : `<small>Duplicado de «${esc(g.files[keep[gi]].name)}»${g.files[keep[gi]].name === f.name ? ' (' + esc(relPath(g.files[keep[gi]].path)) + ')' : ''}</small>`}</span>
-            <span class="tag ${k ? 'k' : 'd'}">${k ? 'Se conserva' : 'Se descarta'}</span></label>`;
+            ${k ? '' : `<small>${tr('Duplicado de «{name}»', { name: esc(g.files[keep[gi]].name) })}${g.files[keep[gi]].name === f.name ? ' (' + esc(relPath(g.files[keep[gi]].path)) + ')' : ''}</small>`}</span>
+            <span class="tag ${k ? 'k' : 'd'}">${tr(k ? 'Se conserva' : 'Se descarta')}</span></label>`;
         }).join('') + '</div>').join('');
     dlg.querySelectorAll('input[type=radio]').forEach(i => i.onchange = () => { const top = $('#dlgBody').scrollTop; keep[+i.dataset.g] = +i.dataset.f; draw(); $('#dlgBody').scrollTop = top; });
     const del = r.groups.flatMap((g, gi) => g.files.filter((_, fi) => fi !== keep[gi]));
     const bytes = r.groups.reduce((a, g) => a + g.size * (g.files.length - 1), 0);
-    $('#dlgSum').textContent = `${del.length} duplicados · ${fmtSize(bytes)}`;
-    $('#dlgOk').textContent = `Descartar ${del.length} duplicado${del.length === 1 ? '' : 's'}`;
+    $('#dlgSum').textContent = tr('{n} duplicados · {size}', { n: del.length, size: fmtSize(bytes) });
+    $('#dlgOk').textContent = del.length === 1 ? tr('Descartar 1 duplicado') : tr('Descartar {n} duplicados', { n: del.length });
     $('#dlgOk').onclick = () => discardMany(del.map(f => f.path), 'duplicados');
   };
-  openDlg('Archivos duplicados', `${r.groups.length} grupos · ${r.scanned} archivos revisados en «${folderName()}»`, '',
-    `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">Cancelar</button><button class="btn prim" id="dlgOk"></button>`);
+  openDlg(tr('Archivos duplicados'), tr('{g} grupos · {n} archivos revisados en «{name}»', { g: r.groups.length, n: r.scanned, name: folderName() }), '',
+    `<span class="sp" id="dlgSum"></span><button class="btn" id="dlgNo">${tr('Cancelar')}</button><button class="btn prim" id="dlgOk"></button>`);
   $('#dlgNo').onclick = closeDlg;
   draw();
 }
 
 function togglePlay() { const m = $('#view video,#view audio'); if (m) m.paused ? m.play() : m.pause(); }
 function cycle(sel) { const el = $(sel); el.selectedIndex = (el.selectedIndex + 1) % el.options.length; refilter(); toast(el.options[el.selectedIndex].text); }
-function toggleHide() { const c = $('#hideDone'); c.checked = !c.checked; refilter(); toast(c.checked ? 'Ocultando procesados' : 'Mostrando procesados'); }
+function toggleHide() { const c = $('#hideDone'); c.checked = !c.checked; refilter(); toast(tr(c.checked ? 'Ocultando procesados' : 'Mostrando procesados')); }
 const RUN = {
   discard: () => decide('discard'), keep: () => decide('keep'), skip: skipNext, undo,
   prev: () => movePos(-1), next: () => movePos(1), enter: enterCur, up: goUp,
@@ -1083,12 +1088,28 @@ addEventListener('keydown', ev => {
 document.addEventListener('click', e => { const b = e.target.closest('#review button'); if (b) b.blur(); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
+// Cambiar de idioma recarga la interfaz; las carpetas elegidas se conservan durante la recarga.
+const DRAFT_KEY = 'basureador.draft';
+const langSel = $('#lang');
+for (const [id, l] of Object.entries(I18N.LANGS)) langSel.add(new Option(l.name, id, false, id === I18N.lang));
+langSel.onchange = () => {
+  I18N.set(langSel.value);
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...cfg, keep: $('#keepStruct').checked }));
+  location.reload();
+};
+
 (async () => {
   try {
+    await api('set_lang', { lang: I18N.lang }); // los mensajes del programa salen en el mismo idioma
     const r = await api('init');
     keys = loadKeys(r.keys);
     if (r.last) { cfg.source = r.last.source || ''; cfg.dest = r.last.dest || ''; cfg.trash = r.last.trash || ''; $('#keepStruct').checked = r.last.keep_structure !== false; }
   } catch {}
+  const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+  if (draft) {
+    sessionStorage.removeItem(DRAFT_KEY);
+    cfg.source = draft.source; cfg.dest = draft.dest; cfg.trash = draft.trash; $('#keepStruct').checked = draft.keep;
+  }
   renderSetup(); renderKeys(); updateHints();
 })();
 </script>

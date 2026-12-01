@@ -1,15 +1,15 @@
-AVISOS DE TERCEROS - Basureador
+THIRD-PARTY NOTICES - Basureador
 
-basureador.exe incluye los componentes siguientes, cada uno bajo su propia licencia.
-Archivo generado con tools/licenses/generate.py.
+basureador.exe includes the following components, each under its own license.
+File generated with tools/licenses/generate.py.
 
 ##############################################################################
-BIBLIOTECAS DE JAVASCRIPT
+JAVASCRIPT LIBRARIES
 ##############################################################################
 
 ==============================================================================
 core-util-is 1.0.3
-Licencia: MIT
+License: MIT
 git://github.com/isaacs/core-util-is
 ==============================================================================
 
@@ -36,7 +36,7 @@ IN THE SOFTWARE.
 
 ==============================================================================
 docx-preview 0.4.1
-Licencia: Apache-2.0
+License: Apache-2.0
 git+https://github.com/VolodymyrBaydalka/docxjs.git
 ==============================================================================
 
@@ -245,7 +245,7 @@ Apache License
 
 ==============================================================================
 immediate 3.0.6
-Licencia: MIT
+License: MIT
 git://github.com/calvinmetcalf/immediate.git
 ==============================================================================
 
@@ -273,7 +273,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 inherits 2.0.4
-Licencia: ISC
+License: ISC
 git://github.com/isaacs/inherits
 ==============================================================================
 
@@ -296,13 +296,13 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ==============================================================================
 isarray 1.0.0
-Licencia: MIT
+License: MIT
 git://github.com/juliangruber/isarray.git
 ==============================================================================
 
-El paquete no incluye el archivo de licencia. Texto estándar MIT:
+The package ships no license file. Standard MIT text:
 
-Copyright (c) autores de isarray
+Copyright (c) the isarray authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -319,7 +319,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 ==============================================================================
 jszip 3.10.2
-Licencia: (MIT OR GPL-3.0-or-later)
+License: (MIT OR GPL-3.0-or-later)
 https://github.com/Stuk/jszip.git
 ==============================================================================
 
@@ -978,7 +978,7 @@ copy of the Program in return for a fee.
 
 ==============================================================================
 lie 3.3.0
-Licencia: MIT
+License: MIT
 https://github.com/calvinmetcalf/lie.git
 ==============================================================================
 
@@ -993,7 +993,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 ==============================================================================
 pako 1.0.11
-Licencia: (MIT AND Zlib)
+License: (MIT AND Zlib)
 nodeca/pako
 ==============================================================================
 
@@ -1022,7 +1022,7 @@ THE SOFTWARE.
 
 ==============================================================================
 process-nextick-args 2.0.1
-Licencia: MIT
+License: MIT
 https://github.com/calvinmetcalf/process-nextick-args.git
 ==============================================================================
 
@@ -1049,7 +1049,7 @@ SOFTWARE.**
 
 ==============================================================================
 readable-stream 2.3.8
-Licencia: MIT
+License: MIT
 git://github.com/nodejs/readable-stream
 ==============================================================================
 
@@ -1104,7 +1104,7 @@ IN THE SOFTWARE.
 
 ==============================================================================
 safe-buffer 5.1.2
-Licencia: MIT
+License: MIT
 git://github.com/feross/safe-buffer.git
 ==============================================================================
 
@@ -1133,7 +1133,7 @@ THE SOFTWARE.
 
 ==============================================================================
 setimmediate 1.0.5
-Licencia: MIT
+License: MIT
 YuzuJS/setImmediate
 ==============================================================================
 
@@ -1161,7 +1161,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 string_decoder 1.1.1
-Licencia: MIT
+License: MIT
 git://github.com/nodejs/string_decoder.git
 ==============================================================================
 
@@ -1216,7 +1216,7 @@ IN THE SOFTWARE.
 
 ==============================================================================
 three 0.187.0
-Licencia: MIT
+License: MIT
 https://github.com/mrdoob/three.js
 ==============================================================================
 
@@ -1245,7 +1245,7 @@ THE SOFTWARE.
 
 ==============================================================================
 util-deprecate 1.0.2
-Licencia: MIT
+License: MIT
 git://github.com/TooTallNate/util-deprecate.git
 ==============================================================================
 
@@ -1277,7 +1277,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 xlsx 0.20.3
-Licencia: Apache-2.0
+License: Apache-2.0
 https://git.sheetjs.com/SheetJS/sheetjs
 ==============================================================================
 
@@ -1485,12 +1485,12 @@ Apache License
    limitations under the License.
 
 ##############################################################################
-CRATES DE RUST
+RUST CRATES
 ##############################################################################
 
 ==============================================================================
 bitflags 2.13.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/bitflags/bitflags
 ==============================================================================
 
@@ -1725,7 +1725,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 bytes 1.12.2
-Licencia: MIT
+License: MIT
 https://github.com/tokio-rs/bytes
 ==============================================================================
 
@@ -1758,7 +1758,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 cfg-if 1.0.5
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/rust-lang/cfg-if
 ==============================================================================
 
@@ -1993,15 +1993,15 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 clipboard-win 5.4.3
-Licencia: BSL-1.0
+License: BSL-1.0
 https://github.com/DoumanAsh/clipboard-win
 ==============================================================================
 
-El paquete no incluye el archivo de licencia; se distribuye bajo BSL-1.0.
+The package ships no license file; it is distributed under BSL-1.0.
 
 ==============================================================================
 cookie 0.18.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/SergioBenitez/cookie-rs
 ==============================================================================
 
@@ -2238,7 +2238,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 crossbeam-channel 0.5.17
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/crossbeam-rs/crossbeam
 ==============================================================================
 
@@ -3069,7 +3069,7 @@ limitations under the License.
 
 ==============================================================================
 crossbeam-utils 0.8.23
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/crossbeam-rs/crossbeam
 ==============================================================================
 
@@ -3306,7 +3306,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 deranged 0.5.9
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/jhpratt/deranged
 ==============================================================================
 
@@ -3535,7 +3535,7 @@ SOFTWARE.
 
 ==============================================================================
 dirs 7.0.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://codeberg.org/dirs/dirs-rs
 ==============================================================================
 
@@ -3737,7 +3737,7 @@ SOFTWARE.
 
 ==============================================================================
 dirs-sys 0.5.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dirs-dev/dirs-sys-rs
 ==============================================================================
 
@@ -3939,7 +3939,7 @@ SOFTWARE.
 
 ==============================================================================
 dpi 0.1.2
-Licencia: Apache-2.0 AND MIT
+License: Apache-2.0 AND MIT
 https://github.com/rust-windowing/winit
 ==============================================================================
 
@@ -4200,7 +4200,7 @@ have been licensed under extremely permissive terms.
 
 ==============================================================================
 dunce 1.0.5
-Licencia: CC0-1.0 OR MIT-0 OR Apache-2.0
+License: CC0-1.0 OR MIT-0 OR Apache-2.0
 https://gitlab.com/kornelski/dunce
 ==============================================================================
 
@@ -4329,7 +4329,7 @@ express Statement of Purpose.
 
 ==============================================================================
 error-code 3.4.0
-Licencia: BSL-1.0
+License: BSL-1.0
 https://github.com/DoumanAsh/error-code
 ==============================================================================
 
@@ -4360,7 +4360,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 form_urlencoded 1.2.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/servo/rust-url
 ==============================================================================
 
@@ -4595,7 +4595,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 http 1.5.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/hyperium/http
 ==============================================================================
 
@@ -4830,7 +4830,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 icu_collections 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -4884,7 +4884,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_locale_core 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -4938,7 +4938,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_normalizer 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -4992,7 +4992,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_normalizer_data 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -5046,7 +5046,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_properties 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -5100,7 +5100,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_properties_data 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -5154,7 +5154,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 icu_provider 2.4.0
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -5208,7 +5208,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 idna 1.1.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/servo/rust-url/
 ==============================================================================
 
@@ -5443,7 +5443,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 idna_adapter 1.2.2
-Licencia: Apache-2.0 OR MIT
+License: Apache-2.0 OR MIT
 https://github.com/hsivonen/idna_adapter
 ==============================================================================
 
@@ -5678,7 +5678,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 itoa 1.0.19
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/itoa
 ==============================================================================
 
@@ -5886,7 +5886,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 libc 0.2.191
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/rust-lang/libc
 ==============================================================================
 
@@ -6096,7 +6096,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 litemap 0.8.3
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -6150,7 +6150,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 lock_api 0.4.14
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/Amanieu/parking_lot
 ==============================================================================
 
@@ -6385,7 +6385,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 log 0.4.35
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/rust-lang/log
 ==============================================================================
 
@@ -6620,7 +6620,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 memchr 2.8.3
-Licencia: Unlicense OR MIT
+License: Unlicense OR MIT
 https://github.com/BurntSushi/memchr
 ==============================================================================
 
@@ -6678,7 +6678,7 @@ For more information, please refer to <http://unlicense.org/>
 
 ==============================================================================
 mime 0.3.18
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/hyperium/mime
 ==============================================================================
 
@@ -6907,7 +6907,7 @@ THE SOFTWARE.
 
 ==============================================================================
 mime_guess 2.0.5
-Licencia: MIT
+License: MIT
 https://github.com/abonander/mime_guess
 ==============================================================================
 
@@ -6936,7 +6936,7 @@ SOFTWARE.
 
 ==============================================================================
 notify 8.2.2
-Licencia: CC0-1.0
+License: CC0-1.0
 https://github.com/notify-rs/notify.git
 ==============================================================================
 
@@ -6985,7 +6985,7 @@ For these and/or other purposes and motivations, and without any expectation of 
 
 ==============================================================================
 notify-types 2.3.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/notify-rs/notify.git
 ==============================================================================
 
@@ -7220,7 +7220,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 num-conv 0.2.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/jhpratt/num-conv
 ==============================================================================
 
@@ -7424,7 +7424,7 @@ SOFTWARE.
 
 ==============================================================================
 open 5.4.5
-Licencia: MIT
+License: MIT
 https://github.com/Byron/open-rs
 ==============================================================================
 
@@ -7457,7 +7457,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 option-ext 0.2.0
-Licencia: MPL-2.0
+License: MPL-2.0
 https://github.com/soc/option-ext.git
 ==============================================================================
 
@@ -7838,7 +7838,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ==============================================================================
 parking_lot 0.12.5
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/Amanieu/parking_lot
 ==============================================================================
 
@@ -8073,7 +8073,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 parking_lot_core 0.9.12
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/Amanieu/parking_lot
 ==============================================================================
 
@@ -8308,7 +8308,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 percent-encoding 2.3.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/servo/rust-url/
 ==============================================================================
 
@@ -8543,7 +8543,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 potential_utf 0.1.6
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -8597,7 +8597,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 powerfmt 0.2.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/jhpratt/powerfmt
 ==============================================================================
 
@@ -8826,7 +8826,7 @@ SOFTWARE.
 
 ==============================================================================
 proc-macro2 1.0.107
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/proc-macro2
 ==============================================================================
 
@@ -9034,7 +9034,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 quote 1.0.47
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/quote
 ==============================================================================
 
@@ -9242,7 +9242,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 raw-window-handle 0.6.2
-Licencia: MIT OR Apache-2.0 OR Zlib
+License: MIT OR Apache-2.0 OR Zlib
 https://github.com/rust-windowing/raw-window-handle
 ==============================================================================
 
@@ -9460,7 +9460,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ==============================================================================
 rfd 0.18.0
-Licencia: MIT
+License: MIT
 https://github.com/PolyMeilex/rfd
 ==============================================================================
 
@@ -9489,7 +9489,7 @@ SOFTWARE.
 
 ==============================================================================
 same-file 1.0.6
-Licencia: Unlicense/MIT
+License: Unlicense/MIT
 https://github.com/BurntSushi/same-file
 ==============================================================================
 
@@ -9547,7 +9547,7 @@ For more information, please refer to <http://unlicense.org/>
 
 ==============================================================================
 scopeguard 1.2.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/bluss/scopeguard
 ==============================================================================
 
@@ -9782,7 +9782,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 serde 1.0.229
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/serde-rs/serde
 ==============================================================================
 
@@ -9990,7 +9990,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 serde_core 1.0.229
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/serde-rs/serde
 ==============================================================================
 
@@ -10198,7 +10198,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 serde_json 1.0.154
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/serde-rs/json
 ==============================================================================
 
@@ -10406,7 +10406,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 smallvec 1.16.6
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/smallvec/smallvec
 ==============================================================================
 
@@ -10641,7 +10641,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 stable_deref_trait 1.2.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/storyyeller/stable_deref_trait
 ==============================================================================
 
@@ -10876,7 +10876,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 syn 2.0.119
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/syn
 ==============================================================================
 
@@ -11084,7 +11084,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 syn 3.0.10
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/syn
 ==============================================================================
 
@@ -11292,7 +11292,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 synstructure 0.14.0
-Licencia: MIT
+License: MIT
 https://github.com/mystor/synstructure
 ==============================================================================
 
@@ -11307,7 +11307,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ==============================================================================
 tao 0.37.3
-Licencia: Apache-2.0
+License: Apache-2.0
 https://github.com/tauri-apps/tao
 ==============================================================================
 
@@ -11535,7 +11535,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ==============================================================================
 thiserror 2.0.21
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/dtolnay/thiserror
 ==============================================================================
 
@@ -11743,7 +11743,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 time 0.3.55
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/time-rs/time
 ==============================================================================
 
@@ -11947,7 +11947,7 @@ SOFTWARE.
 
 ==============================================================================
 time-core 0.1.9
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/time-rs/time
 ==============================================================================
 
@@ -12151,7 +12151,7 @@ SOFTWARE.
 
 ==============================================================================
 tinystr 0.8.5
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -12205,7 +12205,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 trash 5.4.0
-Licencia: MIT
+License: MIT
 https://github.com/ArturKovacs/trash
 ==============================================================================
 
@@ -12229,7 +12229,7 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 ==============================================================================
 unicase 2.10.0
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/seanmonstar/unicase
 ==============================================================================
 
@@ -12458,7 +12458,7 @@ THE SOFTWARE.
 
 ==============================================================================
 unicode-ident 1.0.27
-Licencia: (MIT OR Apache-2.0) AND Unicode-3.0
+License: (MIT OR Apache-2.0) AND Unicode-3.0
 https://github.com/dtolnay/unicode-ident
 ==============================================================================
 
@@ -12706,7 +12706,7 @@ authorization of the copyright holder.
 
 ==============================================================================
 unicode-segmentation 1.13.3
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/unicode-rs/unicode-segmentation
 ==============================================================================
 
@@ -12949,7 +12949,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 url 2.5.8
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/servo/rust-url
 ==============================================================================
 
@@ -13184,7 +13184,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 utf8_iter 1.1.0
-Licencia: Apache-2.0 OR MIT
+License: Apache-2.0 OR MIT
 https://github.com/hsivonen/utf8_iter
 ==============================================================================
 
@@ -13462,7 +13462,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 utf_types 1.0.0
-Licencia: Apache-2.0 OR MIT
+License: Apache-2.0 OR MIT
 https://github.com/hsivonen/utf_types
 ==============================================================================
 
@@ -13718,7 +13718,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 walkdir 2.5.0
-Licencia: Unlicense/MIT
+License: Unlicense/MIT
 https://github.com/BurntSushi/walkdir
 ==============================================================================
 
@@ -13776,13 +13776,13 @@ For more information, please refer to <http://unlicense.org/>
 
 ==============================================================================
 webview2-com 0.39.1
-Licencia: MIT
+License: MIT
 https://github.com/wravery/webview2-rs
 ==============================================================================
 
-El paquete no incluye el archivo de licencia. Texto estándar MIT:
+The package ships no license file. Standard MIT text:
 
-Copyright (c) autores de webview2-com
+Copyright (c) the webview2-com authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -13799,13 +13799,13 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 ==============================================================================
 webview2-com-sys 0.39.1
-Licencia: MIT
+License: MIT
 https://github.com/wravery/webview2-rs
 ==============================================================================
 
-El paquete no incluye el archivo de licencia. Texto estándar MIT:
+The package ships no license file. Standard MIT text:
 
-Copyright (c) autores de webview2-com-sys
+Copyright (c) the webview2-com-sys authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -13822,7 +13822,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 ==============================================================================
 winapi-util 0.1.11
-Licencia: Unlicense OR MIT
+License: Unlicense OR MIT
 https://github.com/BurntSushi/winapi-util
 ==============================================================================
 
@@ -13880,7 +13880,7 @@ For more information, please refer to <http://unlicense.org/>
 
 ==============================================================================
 windows 0.62.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -14111,7 +14111,7 @@ MIT License
 
 ==============================================================================
 windows-collections 0.3.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -14342,7 +14342,7 @@ MIT License
 
 ==============================================================================
 windows-core 0.62.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -14573,7 +14573,7 @@ MIT License
 
 ==============================================================================
 windows-future 0.3.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -14804,7 +14804,7 @@ MIT License
 
 ==============================================================================
 windows-link 0.2.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -15035,7 +15035,7 @@ MIT License
 
 ==============================================================================
 windows-numerics 0.3.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -15266,7 +15266,7 @@ MIT License
 
 ==============================================================================
 windows-result 0.4.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -15497,7 +15497,7 @@ MIT License
 
 ==============================================================================
 windows-strings 0.5.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -15728,7 +15728,7 @@ MIT License
 
 ==============================================================================
 windows-sys 0.61.2
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -15959,7 +15959,7 @@ MIT License
 
 ==============================================================================
 windows-threading 0.2.1
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -16190,7 +16190,7 @@ MIT License
 
 ==============================================================================
 windows-version 0.1.7
-Licencia: MIT OR Apache-2.0
+License: MIT OR Apache-2.0
 https://github.com/microsoft/windows-rs
 ==============================================================================
 
@@ -16421,7 +16421,7 @@ MIT License
 
 ==============================================================================
 writeable 0.6.4
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -16475,7 +16475,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 wry 0.57.3
-Licencia: Apache-2.0 OR MIT
+License: Apache-2.0 OR MIT
 https://github.com/tauri-apps/wry
 ==============================================================================
 
@@ -16727,7 +16727,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ==============================================================================
 yoke 0.8.4
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -16781,7 +16781,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 zerofrom 0.1.8
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -16835,7 +16835,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 zerotrie 0.2.5
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -16889,7 +16889,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 zerovec 0.11.9
-Licencia: Unicode-3.0
+License: Unicode-3.0
 https://github.com/unicode-org/icu4x
 ==============================================================================
 
@@ -16943,7 +16943,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ==============================================================================
 zmij 1.0.23
-Licencia: MIT
+License: MIT
 https://github.com/dtolnay/zmij
 ==============================================================================
 

@@ -5,10 +5,11 @@ import * as XLSX from 'xlsx';
 // Descarga el archivo y lo dibuja dentro de container. Nunca toca la red: url es del protocolo local.
 async function load(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error('No se pudo leer el archivo');
+  if (!r.ok) throw new Error(window.tr('No se pudo leer el archivo'));
   return r.arrayBuffer();
 }
 
+// window.tr() lo define la interfaz (assets/i18n.js).
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -34,7 +35,7 @@ async function mountSheet(box, buf) {
     [...tabs.querySelectorAll('.od-tab')].forEach(t => t.classList.toggle('on', t.dataset.n === name));
     grid.replaceChildren(); trunc.textContent = '';
     const ws = wb.Sheets[name];
-    if (!ws || !ws['!ref']) { grid.append(el('p', 'od-note', 'Hoja vacía.')); return; }
+    if (!ws || !ws['!ref']) { grid.append(el('p', 'od-note', window.tr('Hoja vacía.'))); return; }
     const full = XLSX.utils.decode_range(ws['!ref']);
     const rng = { s: full.s, e: { r: Math.min(full.e.r, full.s.r + MAX_ROWS - 1), c: Math.min(full.e.c, full.s.c + MAX_COLS - 1) } };
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', range: rng, blankrows: true });
@@ -50,14 +51,14 @@ async function mountSheet(box, buf) {
     });
     grid.append(t);
     if (full.e.r > rng.e.r || full.e.c > rng.e.c) {
-      trunc.textContent = `Se muestran ${rng.e.r - rng.s.r + 1} de ${full.e.r - full.s.r + 1} filas y ${rng.e.c - rng.s.c + 1} de ${full.e.c - full.s.c + 1} columnas`;
+      trunc.textContent = window.tr('Se muestran {r} de {tr} filas y {c} de {tc} columnas', { r: rng.e.r - rng.s.r + 1, tr: full.e.r - full.s.r + 1, c: rng.e.c - rng.s.c + 1, tc: full.e.c - full.s.c + 1 });
     }
   };
   wb.SheetNames.forEach(n => {
     const b = el('button', 'od-tab', n); b.dataset.n = n; b.onclick = () => draw(n); tabs.append(b);
   });
   tabs.append(trunc);
-  if (!wb.SheetNames.length) throw new Error('El libro no tiene hojas');
+  if (!wb.SheetNames.length) throw new Error(window.tr('El libro no tiene hojas'));
   draw(wb.SheetNames[0]);
   return () => {};
 }
@@ -73,7 +74,7 @@ async function mount(container, url, ext, alive) {
   } catch (err) {
     box.remove();
     const m = String((err && err.message) || err);
-    throw new Error(/zip|central directory|corrupt|end of data|invalid|signature/i.test(m) ? 'El archivo está dañado o no es un documento válido.' : m);
+    throw new Error(/zip|central directory|corrupt|end of data|invalid|signature/i.test(m) ? window.tr('El archivo está dañado o no es un documento válido.') : m);
   }
   return { dispose: () => { try { dispose(); } catch {} box.remove(); } };
 }
