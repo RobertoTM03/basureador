@@ -28,6 +28,9 @@ const INDEX_HTML: &str = include_str!("../assets/index.html");
 const VIEWER_3D: &str = include_str!("../assets/viewer3d.js");
 const VIEWER_DOCS: &str = include_str!("../assets/docview.js");
 const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
+/// Licencia propia y avisos de las bibliotecas incluidas: deben acompañar al .exe allá donde vaya.
+const LICENSE: &str = include_str!("../LICENSE");
+const THIRD_PARTY: &str = include_str!("../THIRD_PARTY_LICENSES.txt");
 
 // ───────────────────────── Estado ─────────────────────────
 
@@ -799,6 +802,12 @@ fn handle(app: &App, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = req.uri().path().to_string();
     if path == "/" {
         return text_resp(200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec());
+    }
+    if path == "/licenses.txt" {
+        let text = format!("{LICENSE}
+
+{THIRD_PARTY}");
+        return text_resp(200, "text/plain; charset=utf-8", text.into_bytes());
     }
     if path == "/logo.png" {
         return text_resp(200, "image/png", LOGO_PNG.to_vec());
